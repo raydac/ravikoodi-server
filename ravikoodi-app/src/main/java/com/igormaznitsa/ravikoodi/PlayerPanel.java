@@ -325,7 +325,7 @@ public final class PlayerPanel extends javax.swing.JPanel {
   }
 
   private void applyPlaybackPosition(final PlayerProperties properties) {
-    final Time totalTime = properties.getTotaltime();
+    final Time totalTime = this.playbackTime(properties.getTotaltime());
     final long speed = properties.getSpeed();
     this.speed.set(speed);
     if (totalTime.isZero()) {
@@ -340,7 +340,7 @@ public final class PlayerPanel extends javax.swing.JPanel {
       this.labelEndTime.setText(totalTime.toString());
     }
     this.progressTime.setValue((int) Math.round(properties.getPercentage() * 100d));
-    this.progressTime.setString(properties.getTime().toString());
+    this.progressTime.setString(this.playbackTime(properties.getTime()).toString());
     this.checkboxSubtitleEabled.setSelected(properties.isSubtitleenabled());
     this.buttonPausePlay.setIcon(speed == 0 ? this.ICO_BIG_PLAY : this.ICO_BIG_PAUSE);
     this.labelSpeed.setText("<html><b>Speed: " + speed + "</b></html>");
@@ -348,6 +348,10 @@ public final class PlayerPanel extends javax.swing.JPanel {
 
   private PlaylistFileItem currentItem() throws Throwable {
     return this.kodiComm.getPlayerItem(this.playerInfo).getItem();
+  }
+
+  private Time playbackTime(final Time time) {
+    return time == null ? Time.zero() : time;
   }
 
   private void restoreDetailsRequest(final boolean requestedDetails) {
@@ -688,16 +692,13 @@ public final class PlayerPanel extends javax.swing.JPanel {
 
   private void showProgressAtPoint(final Point mousePoint, final boolean show) {
     final PlayerProperties playerProperties = this.lastProperties.get();
+    final Time totalTime = playerProperties == null ? null : playerProperties.getTotaltime();
 
-    if (show && playerProperties != null && !this.progressTime.isIndeterminate()) {
-      if (!playerProperties.getTotaltime().isZero()) {
-        final LocalTime totalTime = playerProperties.getTotaltime().asLocalTime();
-        this.progressTime.setToolTipText(LocalTime.ofSecondOfDay(
-                Math.round((totalTime.toSecondOfDay() * getProgressPercentAtPoint(mousePoint))))
-            .format(TIME_FORMATTER));
-      } else {
-        this.progressTime.setToolTipText(null);
-      }
+    if (show && totalTime != null && !totalTime.isZero() && !this.progressTime.isIndeterminate()) {
+      final LocalTime duration = totalTime.asLocalTime();
+      this.progressTime.setToolTipText(LocalTime.ofSecondOfDay(
+              Math.round(duration.toSecondOfDay() * this.getProgressPercentAtPoint(mousePoint)))
+          .format(TIME_FORMATTER));
     } else {
       this.progressTime.setToolTipText(null);
     }

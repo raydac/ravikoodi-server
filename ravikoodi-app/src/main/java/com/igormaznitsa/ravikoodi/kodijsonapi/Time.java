@@ -20,6 +20,10 @@ public class Time {
     return asLocalTime().format(FORMATTER);
   }
 
+  public static Time zero() {
+    return new Time(0, 0, 0, 0);
+  }
+
   public boolean isZero() {
     return this.hours == 0 && this.minutes == 0 && this.seconds == 0 && this.milliseconds == 0;
   }

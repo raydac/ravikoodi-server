@@ -1,5 +1,9 @@
 package com.igormaznitsa.ravikoodi.kodijsonapi;
 
+import static com.fasterxml.jackson.databind.DeserializationFeature.FAIL_ON_MISSING_CREATOR_PROPERTIES;
+import static com.fasterxml.jackson.databind.DeserializationFeature.FAIL_ON_NULL_FOR_PRIMITIVES;
+import static com.fasterxml.jackson.databind.DeserializationFeature.FAIL_ON_UNKNOWN_PROPERTIES;
+
 import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.cfg.ConstructorDetector;
@@ -26,6 +30,9 @@ public class KodiService {
   private static final ObjectMapper MAPPER = JsonMapper.builder()
       .addModule(new ParameterNamesModule())
       .constructorDetector(ConstructorDetector.USE_PROPERTIES_BASED)
+      .disable(FAIL_ON_UNKNOWN_PROPERTIES)
+      .disable(FAIL_ON_MISSING_CREATOR_PROPERTIES)
+      .disable(FAIL_ON_NULL_FOR_PRIMITIVES)
       .build();
 
   static ObjectMapper mapper() {

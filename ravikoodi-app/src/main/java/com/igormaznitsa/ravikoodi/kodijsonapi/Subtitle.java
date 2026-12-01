@@ -1,5 +1,6 @@
 package com.igormaznitsa.ravikoodi.kodijsonapi;
 
+import java.util.Objects;
 import lombok.Data;
 
 @Data
@@ -31,7 +32,7 @@ public class Subtitle implements Comparable<Subtitle> {
 
   @Override
   public String toString() {
-    return this.language + " (" + this.name + ')';
+    return Objects.toString(this.language, "") + " (" + Objects.toString(this.name, "") + ')';
   }
 
   @Override

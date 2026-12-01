@@ -1,4 +1,5 @@
 # __1.3.1 (SNAPSHOT)__
+  - player status keeps updating when Kodi adds or leaves out fields in its replies
 
 # __1.3.0 (23-nov-2026)__
   - a selected file in the folder tree can be moved to the trash. On Linux the file goes to the desktop trash, through KIO when the session is KDE. The file list opens wide enough to show the trash button
