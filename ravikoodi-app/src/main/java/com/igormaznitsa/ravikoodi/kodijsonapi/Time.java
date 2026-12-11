@@ -2,22 +2,26 @@ package com.igormaznitsa.ravikoodi.kodijsonapi;
 
 import static java.time.temporal.ChronoUnit.MILLIS;
 
-import java.time.LocalTime;
-import java.time.format.DateTimeFormatter;
+import java.time.Duration;
+import java.util.Locale;
 import lombok.Data;
 
 @Data
 public class Time {
-  public static final DateTimeFormatter FORMATTER = DateTimeFormatter.ofPattern("HH:mm:ss.SSS");
-
   private final int hours;
   private final int minutes;
   private final int seconds;
   private final int milliseconds;
 
-  @Override
-  public String toString() {
-    return asLocalTime().format(FORMATTER);
+  public static String formatDuration(final Duration duration, final boolean includeMilliseconds) {
+    final long hours = duration.toHours();
+    final long minutes = duration.toMinutesPart();
+    final long seconds = duration.toSecondsPart();
+    if (includeMilliseconds) {
+      return String.format(Locale.ROOT, "%02d:%02d:%02d.%03d", hours, minutes, seconds,
+          duration.toMillisPart());
+    }
+    return String.format(Locale.ROOT, "%02d:%02d:%02d", hours, minutes, seconds);
   }
 
   public static Time zero() {
@@ -28,7 +32,13 @@ public class Time {
     return this.hours == 0 && this.minutes == 0 && this.seconds == 0 && this.milliseconds == 0;
   }
 
-  public LocalTime asLocalTime() {
-    return LocalTime.of(this.hours, this.minutes, this.seconds).plus(this.milliseconds, MILLIS);
+  @Override
+  public String toString() {
+    return formatDuration(this.asDuration(), true);
+  }
+
+  public Duration asDuration() {
+    return Duration.ofHours(this.hours).plusMinutes(this.minutes).plusSeconds(this.seconds)
+        .plus(this.milliseconds, MILLIS);
   }
 }

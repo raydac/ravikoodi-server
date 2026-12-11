@@ -1,5 +1,7 @@
 # __1.3.1 (SNAPSHOT)__
   - player status keeps updating when Kodi adds or leaves out fields in its replies
+  - Kodi remote context menu and percentage seeking use the expected JSON-RPC commands and parameters
+  - playback durations longer than one day display without wrapping or failing
 
 # __1.3.0 (23-nov-2026)__
   - a selected file in the folder tree can be moved to the trash. On Linux the file goes to the desktop trash, through KIO when the session is KDE. The file list opens wide enough to show the trash button

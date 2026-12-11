@@ -12,8 +12,7 @@ import java.awt.Point;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.io.InputStream;
-import java.time.LocalTime;
-import java.time.format.DateTimeFormatter;
+import java.time.Duration;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -30,7 +29,6 @@ import org.slf4j.LoggerFactory;
 
 public final class PlayerPanel extends javax.swing.JPanel {
 
-  public static final DateTimeFormatter TIME_FORMATTER = DateTimeFormatter.ofPattern("HH:mm:ss");
   private static final Logger LOGGER = LoggerFactory.getLogger(PlayerPanel.class);
   private static final AtomicLong playerInternalIdCounter = new AtomicLong(1000L);
   private static final String[] DETAIL_PROPERTIES = {
@@ -695,10 +693,11 @@ public final class PlayerPanel extends javax.swing.JPanel {
     final Time totalTime = playerProperties == null ? null : playerProperties.getTotaltime();
 
     if (show && totalTime != null && !totalTime.isZero() && !this.progressTime.isIndeterminate()) {
-      final LocalTime duration = totalTime.asLocalTime();
-      this.progressTime.setToolTipText(LocalTime.ofSecondOfDay(
-              Math.round(duration.toSecondOfDay() * this.getProgressPercentAtPoint(mousePoint)))
-          .format(TIME_FORMATTER));
+      final double percentage =
+          Math.max(0.0d, Math.min(1.0d, this.getProgressPercentAtPoint(mousePoint)));
+      final Duration duration = totalTime.asDuration();
+      this.progressTime.setToolTipText(Time.formatDuration(
+          Duration.ofSeconds(Math.round(duration.toSeconds() * percentage)), false));
     } else {
       this.progressTime.setToolTipText(null);
     }

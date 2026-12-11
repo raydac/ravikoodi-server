@@ -199,7 +199,7 @@ public class KodiComm {
     @NonNull
     public final Optional<String> openFileThroughRegistry(@NonNull final Path path,
                                                           @Nullable final byte[] data, @NonNull
-                                                          final Map<String, String>... options)
+                                                              final Map<String, ?>... options)
         throws Throwable {
         final String uid = UUID.randomUUID().toString();
         final UploadFileRecord record = this.fileRegstry.registerFile(uid, path, data);
@@ -220,7 +220,7 @@ public class KodiComm {
     @NonNull
     public final Optional<Pair<Playlist, String>> openFileAsPlaylistThroughRegistry(
         @NonNull final Path path, @Nullable final byte[] data,
-        @NonNull final Map<String, String>... options) throws Throwable {
+        @NonNull final Map<String, ?>... options) throws Throwable {
         final String uid = UUID.randomUUID().toString();
         final UploadFileRecord record = this.fileRegstry.registerFile(uid, path, data);
       boolean opened = false;
@@ -307,7 +307,7 @@ public class KodiComm {
 
     @SafeVarargs
     public final boolean doPlayerOpenFile(@NonNull final String fileUrl,
-                                          @NonNull final Map<String, String>... options)
+                                          @NonNull final Map<String, ?>... options)
         throws Throwable {
         final KodiService service = this.makeKodiService()
             .orElseThrow(() -> new IllegalStateException("Can't get kodi service"));

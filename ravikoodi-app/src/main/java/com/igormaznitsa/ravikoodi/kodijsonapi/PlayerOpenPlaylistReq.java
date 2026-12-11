@@ -10,9 +10,9 @@ public class PlayerOpenPlaylistReq {
     protected final PlayerOpenPlaylistItem item;
 
     @JsonProperty(value = "options")
-    protected final Map<String, String> options;
+    protected final Map<String, ?> options;
 
-    public PlayerOpenPlaylistReq(final Playlist playlist, final Map<String, String> options) {
+  public PlayerOpenPlaylistReq(final Playlist playlist, final Map<String, ?> options) {
         this.item = new PlayerOpenPlaylistItem(playlist);
         this.options = options == null ? null : new HashMap<>(options);
     }

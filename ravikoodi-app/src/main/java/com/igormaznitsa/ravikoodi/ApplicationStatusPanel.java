@@ -542,7 +542,7 @@ public class ApplicationStatusPanel extends javax.swing.JPanel {
   }
 
   private void buttonShowContextMenuActionPerformed(java.awt.event.ActionEvent evt) {
-    sendControlEvent(KodiService.Control.HOME);
+    sendControlEvent(KodiService.Control.CONTEXT_MENU);
   }
 
   private void sliderVolumeMouseClicked(java.awt.event.MouseEvent evt) {

@@ -8,6 +8,8 @@ import static org.junit.Assert.assertTrue;
 
 import java.io.ByteArrayOutputStream;
 import java.io.PrintStream;
+import java.time.Duration;
+import java.util.Map;
 import org.junit.Test;
 
 public class KodiJsonBindingTest {
@@ -19,7 +21,8 @@ public class KodiJsonBindingTest {
     System.setErr(new PrintStream(captured, true, UTF_8));
     try {
       final ActivePlayerInfo player = KodiService.mapper().readValue(
-          "{\"playerid\":7,\"type\":\"video\",\"extra\":true}", ActivePlayerInfo.class);
+          "{\"playerid\":7,\"type\":\"video\",\"playertype\":\"internal\","
+              + "\"extra\":{\"newerKodiField\":true}}", ActivePlayerInfo.class);
       assertEquals(7L, player.getPlayerid());
       assertEquals("video", player.getType());
 
@@ -103,5 +106,36 @@ public class KodiJsonBindingTest {
     assertEquals(0, partialTime.getHours());
     assertEquals(5, partialTime.getMinutes());
     assertEquals(0, partialTime.getMilliseconds());
+  }
+
+  @Test
+  public void serializesKodiSeekAndOpenRequestsWithDocumentedValueTypes() throws Exception {
+    final ActivePlayerInfo player = new ActivePlayerInfo(7L, "video");
+    assertEquals("reloadkeymaps", KodiService.mapper()
+        .valueToTree(new InputExecuteAction(ExecuteAction.RELOADKEYMAPS)).get("action").asText());
+    assertEquals("{\"playerid\":7,\"value\":{\"percentage\":37.5}}",
+        KodiService.mapper().writeValueAsString(new PlayerSeekPercentageReq(player, 37.5d)));
+    assertEquals("{\"playerid\":7,\"value\":37.5}",
+        KodiService.mapper().writeValueAsString(new PlayerSeekPercentageReqLegacy(player, 37.5d)));
+
+    final PlayerOpenFilePathReq openRequest =
+        new PlayerOpenFilePathReq("http://localhost/video", Map.of(
+            "repeat", "one", "shuffled", true, "resume", Map.of("percentage", 25.0d)));
+    assertEquals(
+        KodiService.mapper().readTree("""
+            {"item":{"file":"http://localhost/video"},"options":{"repeat":"one","shuffled":true,"resume":{"percentage":25.0}}}
+            """),
+        KodiService.mapper().readTree(KodiService.mapper().writeValueAsString(openRequest)));
+  }
+
+  @Test
+  public void formatsKodiPlaybackDurationsBeyondOneDay() throws Exception {
+    final Time duration = KodiService.mapper().readValue(
+        "{\"hours\":25,\"minutes\":2,\"seconds\":3,\"milliseconds\":4}", Time.class);
+
+    assertEquals(Duration.ofHours(25).plusMinutes(2).plusSeconds(3).plusMillis(4),
+        duration.asDuration());
+    assertEquals("25:02:03.004", duration.toString());
+    assertEquals("25:02:03", Time.formatDuration(duration.asDuration(), false));
   }
 }

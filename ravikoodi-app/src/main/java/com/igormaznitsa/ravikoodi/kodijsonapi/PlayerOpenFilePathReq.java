@@ -11,9 +11,9 @@ public class PlayerOpenFilePathReq {
   protected final PlayerOpenFileItem item;
 
   @JsonProperty(value = "options")
-  protected final Map<String, String> options;
+  protected final Map<String, ?> options;
 
-  public PlayerOpenFilePathReq(final String filePath, final Map<String, String> options) {
+  public PlayerOpenFilePathReq(final String filePath, final Map<String, ?> options) {
     this.item = new PlayerOpenFileItem(filePath);
     this.options = options == null ? null : new HashMap<>(options);
   }

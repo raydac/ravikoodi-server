@@ -86,9 +86,9 @@ public class KodiService {
       return makeJsonRpcClient().invoke("Player.Seek",
           new PlayerSeekPercentageReq(player, percentage), PlayerSeekResult.class);
     } catch (JsonRpcClientException ex) {
-      LOGGER.info("Trying new API request format for Player.Seek as fallback");
+      LOGGER.info("Trying legacy API request format for Player.Seek as fallback");
       return makeJsonRpcClient().invoke("Player.Seek",
-          new PlayerSeekPercentageReq2(player, percentage), PlayerSeekResult.class);
+          new PlayerSeekPercentageReqLegacy(player, percentage), PlayerSeekResult.class);
     }
   }
 
@@ -187,10 +187,10 @@ public class KodiService {
   }
 
   @SafeVarargs
-  public final String doPlayerOpenFile(final String filePath, final Map<String, String>... options)
+  public final String doPlayerOpenFile(final String filePath, final Map<String, ?>... options)
       throws Throwable {
     try {
-      final Map<String, String> collectedOptions =
+      final Map<String, ?> collectedOptions =
           Arrays.stream(options).flatMap(x -> x.entrySet().stream()).collect(Collectors.toMap(
               Map.Entry::getKey, Map.Entry::getValue));
       return makeJsonRpcClient().invoke("Player.Open",
@@ -208,9 +208,9 @@ public class KodiService {
 
   @SafeVarargs
   public final String doPlayerOpenPlaylist(final Playlist playlist,
-                                           final Map<String, String>... options) throws Throwable {
+                                           final Map<String, ?>... options) throws Throwable {
     try {
-      final Map<String, String> collectedOptions =
+      final Map<String, ?> collectedOptions =
           Arrays.stream(options).flatMap(x -> x.entrySet().stream()).collect(Collectors.toMap(
               Map.Entry::getKey, Map.Entry::getValue));
       return makeJsonRpcClient().invoke("Player.Open",
