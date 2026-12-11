@@ -116,7 +116,21 @@ public class ApplicationStatusPanel extends javax.swing.JPanel {
     this.buttonReboot.addActionListener(event -> {
       if (JOptionPane.showConfirmDialog(this.parent, "Do you really want reboot?", "Reboot",
           JOptionPane.OK_CANCEL_OPTION) == JOptionPane.OK_OPTION) {
-        this.runOnKodi("reboot", KodiService::doSystemReboot);
+        this.runOnKodi("reboot", service -> {
+          if (!service.rebootSystemIfPermitted()) {
+            SwingUtilities.invokeLater(() -> JOptionPane.showMessageDialog(
+                this.parent,
+                "Kodi has not granted system power control to this connection. "
+                    + "Check the Kodi profile permissions.",
+                "Reboot unavailable",
+                JOptionPane.WARNING_MESSAGE));
+          }
+        }, () -> SwingUtilities.invokeLater(() -> JOptionPane.showMessageDialog(
+            this.parent,
+            "Could not verify the reboot permission or confirm the reboot request. "
+                + "Check Kodi before trying again.",
+            "Reboot",
+            JOptionPane.ERROR_MESSAGE)));
       }
     });
 

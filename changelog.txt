@@ -1,4 +1,5 @@
 # __1.3.1 (SNAPSHOT)__
+  - reboot is sent only when Kodi grants this connection system power control; otherwise the user is warned
   - player status keeps updating when Kodi adds or leaves out fields in its replies
   - Kodi remote context menu and percentage seeking use the expected JSON-RPC commands and parameters
   - playback durations longer than one day display without wrapping or failing

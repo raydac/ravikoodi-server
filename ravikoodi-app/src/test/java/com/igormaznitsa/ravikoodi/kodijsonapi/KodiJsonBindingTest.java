@@ -55,6 +55,17 @@ public class KodiJsonBindingTest {
   }
 
   @Test
+  public void readsKodiPowerPermissionAndDefaultsMissingPermissionToDenied() throws Exception {
+    final JsonRpcPermissions granted = KodiService.mapper().readValue(
+        "{\"controlpower\":true,\"newpermission\":true}", JsonRpcPermissions.class);
+    assertTrue(granted.canControlPower());
+
+    final JsonRpcPermissions denied =
+        KodiService.mapper().readValue("{\"controlgui\":true}", JsonRpcPermissions.class);
+    assertFalse(denied.canControlPower());
+  }
+
+  @Test
   public void readsPlayerPropertiesWhenKodiAddsOrOmitsFields() throws Exception {
     final PlayerProperties extra = KodiService.mapper().readValue("""
         {

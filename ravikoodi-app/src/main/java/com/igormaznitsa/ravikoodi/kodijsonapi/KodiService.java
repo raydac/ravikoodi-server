@@ -139,8 +139,15 @@ public class KodiService {
     };
   }
 
-  public String doSystemReboot() throws Throwable {
-    return makeJsonRpcClient().invoke("System.Reboot", new Empty(), String.class);
+  public boolean rebootSystemIfPermitted() throws Throwable {
+    final JsonRpcHttpClient client = makeJsonRpcClient();
+    final JsonRpcPermissions permissions =
+        client.invoke("JSONRPC.Permission", new Empty(), JsonRpcPermissions.class);
+    if (!permissions.canControlPower()) {
+      return false;
+    }
+    client.invoke("System.Reboot", new Empty(), String.class);
+    return true;
   }
 
   public String doSystemShutdown() throws Throwable {
