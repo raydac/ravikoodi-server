@@ -34,21 +34,19 @@ public class KodiService {
       .disable(FAIL_ON_MISSING_CREATOR_PROPERTIES)
       .disable(FAIL_ON_NULL_FOR_PRIMITIVES)
       .build();
-
-  static ObjectMapper mapper() {
-    return MAPPER;
-  }
-
   private final KodiAddress address;
   private final Duration requestTimeout;
   private final URL url;
-
   public KodiService(final KodiAddress address, final Duration requestTimeout)
       throws MalformedURLException {
     this.requestTimeout = requestTimeout;
     this.address = address;
     this.url = new URL((address.isUseSsl() ? "https://" : "http://") + address.getHost() + ':' +
         address.getPort() + "/jsonrpc");
+  }
+
+  static ObjectMapper mapper() {
+    return MAPPER;
   }
 
   public PlaylistProperties getPlaylistProperties(final Playlist playlist,
@@ -141,9 +139,12 @@ public class KodiService {
 
   public boolean rebootSystemIfPermitted() throws Throwable {
     final JsonRpcHttpClient client = makeJsonRpcClient();
-    final JsonRpcPermissions permissions =
-        client.invoke("JSONRPC.Permission", new Empty(), JsonRpcPermissions.class);
-    if (!permissions.canControlPower()) {
+    final ApplicationProperties permissions =
+        client.invoke("System.GetProperties", new ApplicationPropertiesReq("canreboot"),
+            ApplicationProperties.class);
+    final boolean canReboot = permissions.getExtraProperties().containsKey("canreboot") &&
+        Boolean.parseBoolean(String.valueOf(permissions.getExtraProperties().get("canreboot")));
+    if (!canReboot) {
       return false;
     }
     client.invoke("System.Reboot", new Empty(), String.class);

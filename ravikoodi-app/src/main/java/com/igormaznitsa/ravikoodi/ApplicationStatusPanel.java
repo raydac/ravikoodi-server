@@ -18,7 +18,6 @@ import javax.swing.JOptionPane;
 import javax.swing.JSlider;
 import javax.swing.KeyStroke;
 import javax.swing.SwingUtilities;
-import javax.swing.event.ChangeEvent;
 import javax.swing.event.ChangeListener;
 import javax.swing.plaf.basic.BasicSliderUI;
 import org.jspecify.annotations.NonNull;
@@ -86,22 +85,19 @@ public class ApplicationStatusPanel extends javax.swing.JPanel {
 
     final ApplicationStatusPanel thePanel = this;
 
-    final ChangeListener sliderListener = new ChangeListener() {
-      @Override
-      public void stateChanged(ChangeEvent event) {
-        if (!thePanel.allowListenersProcessing || thePanel.sliderVolume.getValueIsAdjusting()) {
-          return;
-        }
-        final int volume = thePanel.sliderVolume.getValue();
-        thePanel.ignoreRefresh = true;
-        thePanel.updateStatusCounter.incrementAndGet();
-        LOGGER.info("Change application volume: {}%", volume);
-        thePanel.runOnKodi("change volume", service -> {
-          final long agreedValue = service.setApplicationVolume(volume);
-          LOGGER.info("Player agreed volume {}%", agreedValue);
-          SwingUtilities.invokeLater(() -> thePanel.showAgreedVolume(agreedValue));
-        }, () -> SwingUtilities.invokeLater(() -> thePanel.ignoreRefresh = false));
+    final ChangeListener sliderListener = event -> {
+      if (!thePanel.allowListenersProcessing || thePanel.sliderVolume.getValueIsAdjusting()) {
+        return;
       }
+      final int volume = thePanel.sliderVolume.getValue();
+      thePanel.ignoreRefresh = true;
+      thePanel.updateStatusCounter.incrementAndGet();
+      LOGGER.info("Change application volume: {}%", volume);
+      thePanel.runOnKodi("change volume", service -> {
+        final long agreedValue = service.setApplicationVolume(volume);
+        LOGGER.info("Player agreed volume {}%", agreedValue);
+        SwingUtilities.invokeLater(() -> thePanel.showAgreedVolume(agreedValue));
+      }, () -> SwingUtilities.invokeLater(() -> thePanel.ignoreRefresh = false));
     };
 
     this.sliderVolume.addChangeListener(sliderListener);
@@ -206,9 +202,14 @@ public class ApplicationStatusPanel extends javax.swing.JPanel {
                   labelApplicationName.setIcon(APP_ICON_CONNECTED);
                   labelApplicationName.setToolTipText("KODI is connected");
                   setEnableComponents(true);
-                  sliderVolume.setValue((int) properties.getVolume());
+                  if (properties.getVolume() == null) {
+                    sliderVolume.setEnabled(false);
+                  } else {
+                    sliderVolume.setEnabled(true);
+                    sliderVolume.setValue(properties.getVolume().intValue());
+                  }
                 }
-                buttonMute.setSelected(properties.isMuted());
+                buttonMute.setSelected(properties.getMuted());
               } finally {
                 this.allowListenersProcessing = true;
               }
