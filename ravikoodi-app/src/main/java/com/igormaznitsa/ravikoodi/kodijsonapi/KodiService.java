@@ -78,12 +78,20 @@ public class KodiService {
     return makeJsonRpcClient().invoke("Player.GetProperties", request, PlayerProperties.class);
   }
 
+  private static boolean isSeekPayloadFormatError(final JsonRpcClientException ex) {
+    final int code = ex.getCode();
+    return code == -32600 || code == -32602;
+  }
+
   public PlayerSeekResult doPlayerSeekPercentage(final ActivePlayerInfo player,
                                                  final double percentage) throws Throwable {
     try {
       return makeJsonRpcClient().invoke("Player.Seek",
           new PlayerSeekPercentageReq(player, percentage), PlayerSeekResult.class);
     } catch (JsonRpcClientException ex) {
+      if (!isSeekPayloadFormatError(ex)) {
+        throw ex;
+      }
       LOGGER.info("Trying legacy API request format for Player.Seek as fallback");
       return makeJsonRpcClient().invoke("Player.Seek",
           new PlayerSeekPercentageReqLegacy(player, percentage), PlayerSeekResult.class);
@@ -139,20 +147,47 @@ public class KodiService {
 
   public boolean rebootSystemIfPermitted() throws Throwable {
     final JsonRpcHttpClient client = makeJsonRpcClient();
-    final ApplicationProperties permissions =
-        client.invoke("System.GetProperties", new ApplicationPropertiesReq("canreboot"),
-            ApplicationProperties.class);
-    final boolean canReboot = permissions.getExtraProperties().containsKey("canreboot") &&
-        Boolean.parseBoolean(String.valueOf(permissions.getExtraProperties().get("canreboot")));
-    if (!canReboot) {
+    if (!this.canInvokeSystemPower(client, "canreboot")) {
       return false;
     }
     client.invoke("System.Reboot", new Empty(), String.class);
     return true;
   }
 
+  public boolean shutdownSystemIfPermitted() throws Throwable {
+    final JsonRpcHttpClient client = makeJsonRpcClient();
+    if (!this.canInvokeSystemPower(client, "canshutdown")) {
+      return false;
+    }
+    client.invoke("System.Shutdown", new Empty(), String.class);
+    return true;
+  }
+
   public String doSystemShutdown() throws Throwable {
     return makeJsonRpcClient().invoke("System.Shutdown", new Empty(), String.class);
+  }
+
+  private boolean canInvokeSystemPower(final JsonRpcHttpClient client,
+                                       final String capability) throws Throwable {
+    if (!this.hasJsonRpcControlPower(client)) {
+      return false;
+    }
+    final ApplicationProperties properties =
+        client.invoke("System.GetProperties", new ApplicationPropertiesReq(capability),
+            ApplicationProperties.class);
+    return properties.getExtraProperties().containsKey(capability) &&
+        Boolean.parseBoolean(String.valueOf(properties.getExtraProperties().get(capability)));
+  }
+
+  private boolean hasJsonRpcControlPower(final JsonRpcHttpClient client) {
+    try {
+      final JsonRpcPermissions permissions =
+          client.invoke("JSONRPC.Permission", new Empty(), JsonRpcPermissions.class);
+      return permissions.canControlPower();
+    } catch (Throwable ex) {
+      LOGGER.warn("Can't read JSON-RPC power permission", ex);
+      return false;
+    }
   }
 
   public String setPlayerAudiostream(final ActivePlayerInfo player, final AudioStream stream)

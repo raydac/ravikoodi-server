@@ -41,7 +41,7 @@ public final class JavaServer {
           thread.setDaemon(true);
           return thread;
         },
-        new ThreadPoolExecutor.AbortPolicy());
+        new ThreadPoolExecutor.CallerRunsPolicy());
     executor.allowCoreThreadTimeOut(true);
     return executor;
   }

@@ -16,6 +16,7 @@ import java.nio.file.NoSuchFileException;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -96,6 +97,41 @@ public class InternalServer {
       return 404;
     }
     return 500;
+  }
+
+  private static String stripQuery(final String rawUri) {
+    final int query = rawUri.indexOf('?');
+    return query >= 0 ? rawUri.substring(0, query) : rawUri;
+  }
+
+  private static List<String> pathSegments(final String requestPath) {
+    return Stream.of(requestPath.split("/")).filter(segment -> !segment.isEmpty()).toList();
+  }
+
+  private static boolean isScreenCastRequest(final List<String> segments) {
+    return !segments.isEmpty() && "screen-cast.ts".equals(segments.get(segments.size() - 1));
+  }
+
+  static Optional<PublishedFileRoute> parsePublishedFileRoute(final List<String> segments) {
+    if (segments.isEmpty()) {
+      return Optional.empty();
+    }
+
+    if (PATH_RESOURCES.equals(segments.get(0))) {
+      if (segments.size() != 2) {
+        return Optional.empty();
+      }
+      return Optional.of(new PublishedFileRoute(true, segments.get(1)));
+    }
+
+    if (PATH_VFILES.equals(segments.get(0))) {
+      if (segments.size() < 3) {
+        return Optional.empty();
+      }
+      return Optional.of(new PublishedFileRoute(false, segments.get(1)));
+    }
+
+    return Optional.empty();
   }
 
   private static void rejectUnsatisfiable(final HttpExchange exchange, final HttpRange range)
@@ -253,17 +289,9 @@ public class InternalServer {
       LOGGER.info("Incoming request {} {}", exchange.getRequestMethod(),
           exchange.getRequestURI().toString());
 
-      String preparedTarget = exchange.getRequestURI().toString();
-      if (preparedTarget.contains("?")) {
-        preparedTarget = preparedTarget.substring(0, preparedTarget.indexOf("?"));
-      }
+      final List<String> segments = pathSegments(stripQuery(exchange.getRequestURI().toString()));
 
-      final List<String> path = Stream.of(preparedTarget.split("\\/")).toList();
-      final String pathLast = !path.isEmpty() ? path.get(path.size() - 1) : null;
-      final String pathPreLast = path.size() > 1 ? path.get(path.size() - 2) : null;
-      final String pathPrePreLast = path.size() > 2 ? path.get(path.size() - 3) : null;
-
-      if ("screen-cast.ts".equals(pathLast)) {
+      if (isScreenCastRequest(segments)) {
         if ("head".equalsIgnoreCase(exchange.getRequestMethod())) {
           addScreenCastHeaders(exchange.getResponseHeaders(), true);
           exchange.sendResponseHeaders(200, -1);
@@ -327,52 +355,63 @@ public class InternalServer {
           LOGGER.warn("Unsupported screen cast method {}", exchange.getRequestMethod());
           exchange.sendResponseHeaders(405, -1);
         }
-      } else if (PATH_VFILES.equals(pathPrePreLast) || PATH_RESOURCES.equals(pathPreLast)) {
-
-        final boolean staticResource = PATH_RESOURCES.equals(pathPreLast);
-        final String uid = staticResource ? pathLast : pathPreLast;
-
-        final UploadFileRecord record;
-
-        if (staticResource) {
-          LOGGER.info("Request for static file resource: {}", uid);
-          record = staticFileRegistry.findFile(uid).orElse(null);
-        } else {
-          UploadFileRecord rec = this.fileRegistry.find(uid);
-          if (rec == null) {
-            final UploadFileRecord removedRecord = this.removedFileRecords.remove(uid);
-            if (removedRecord != null) {
-              LOGGER.info("found among removed streams, restoring: {}", uid);
-              rec = this.fileRegistry.restoreRecord(removedRecord);
-            } else {
-              rec = this.fileRegistry.find(uid);
-            }
-          }
-          record = rec;
-        }
-
-        if (record == null) {
-          LOGGER.warn("Request for non-registered file {}", uid);
-          exchange.sendResponseHeaders(404, -1);
-        } else {
-          record.incUploadsCounter();
-          try {
-            final String method = exchange.getRequestMethod();
-            if ("head".equalsIgnoreCase(method) || "get".equalsIgnoreCase(method)) {
-              respondWithPayload(exchange, record);
-            } else {
-              LOGGER.warn("Bad request : {}", exchange.getRequestURI());
-              exchange.sendResponseHeaders(400, -1);
-            }
-          } finally {
-            record.decUploadsCounter();
-          }
-        }
       } else {
-        LOGGER.warn("Unsupported request {}", exchange.getRequestURI());
-        exchange.sendResponseHeaders(405, -1);
+        final Optional<PublishedFileRoute> route = parsePublishedFileRoute(segments);
+        if (route.isPresent()) {
+          this.respondWithPublishedFile(exchange, route.get());
+        } else {
+          LOGGER.warn("Unsupported request {}", exchange.getRequestURI());
+          exchange.sendResponseHeaders(405, -1);
+        }
       }
     };
+  }
+
+  private void respondWithPublishedFile(final HttpExchange exchange,
+                                        final PublishedFileRoute route) throws IOException {
+    final UploadFileRecord record = this.findPublishedFileRecord(route);
+
+    if (record == null) {
+      LOGGER.warn("Request for non-registered file {}", route.uid());
+      exchange.sendResponseHeaders(404, -1);
+      return;
+    }
+
+    record.incUploadsCounter();
+    try {
+      final String method = exchange.getRequestMethod();
+      if ("head".equalsIgnoreCase(method) || "get".equalsIgnoreCase(method)) {
+        respondWithPayload(exchange, record);
+      } else {
+        LOGGER.warn("Bad request : {}", exchange.getRequestURI());
+        exchange.sendResponseHeaders(400, -1);
+      }
+    } finally {
+      record.decUploadsCounter();
+    }
+  }
+
+  private UploadFileRecord findPublishedFileRecord(final PublishedFileRoute route) {
+    if (route.staticResource()) {
+      LOGGER.info("Request for static file resource: {}", route.uid());
+      return this.staticFileRegistry.findFile(route.uid()).orElse(null);
+    }
+
+    UploadFileRecord record = this.fileRegistry.find(route.uid());
+    if (record != null) {
+      return record;
+    }
+
+    final UploadFileRecord removedRecord = this.removedFileRecords.remove(route.uid());
+    if (removedRecord == null) {
+      return this.fileRegistry.find(route.uid());
+    }
+
+    LOGGER.info("found among removed streams, restoring: {}", route.uid());
+    return this.fileRegistry.restoreRecord(removedRecord);
+  }
+
+  record PublishedFileRoute(boolean staticResource, String uid) {
   }
 
   @NonNull

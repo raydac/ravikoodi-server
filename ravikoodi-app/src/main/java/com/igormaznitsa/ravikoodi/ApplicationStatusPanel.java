@@ -133,7 +133,21 @@ public class ApplicationStatusPanel extends javax.swing.JPanel {
     this.buttonShutdown.addActionListener(event -> {
       if (JOptionPane.showConfirmDialog(this.parent, "Do you really want shutdown?", "Shutdown",
           JOptionPane.OK_CANCEL_OPTION) == JOptionPane.OK_OPTION) {
-        this.runOnKodi("shutdown", KodiService::doSystemShutdown);
+        this.runOnKodi("shutdown", service -> {
+          if (!service.shutdownSystemIfPermitted()) {
+            SwingUtilities.invokeLater(() -> JOptionPane.showMessageDialog(
+                this.parent,
+                "Kodi has not granted system power control to this connection. "
+                    + "Check the Kodi profile permissions.",
+                "Shutdown unavailable",
+                JOptionPane.WARNING_MESSAGE));
+          }
+        }, () -> SwingUtilities.invokeLater(() -> JOptionPane.showMessageDialog(
+            this.parent,
+            "Could not verify the shutdown permission or confirm the shutdown request. "
+                + "Check Kodi before trying again.",
+            "Shutdown",
+            JOptionPane.ERROR_MESSAGE)));
       }
     });
 

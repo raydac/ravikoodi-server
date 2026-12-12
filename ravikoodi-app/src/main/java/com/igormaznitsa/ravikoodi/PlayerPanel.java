@@ -685,7 +685,12 @@ public final class PlayerPanel extends javax.swing.JPanel {
   }
 
   private double getProgressPercentAtPoint(final Point point) {
-    return point.getX() / this.progressTime.getWidth();
+    final int width = this.progressTime.getWidth();
+    if (width <= 0) {
+      return 0.0d;
+    }
+
+    return point.getX() / width;
   }
 
   private void showProgressAtPoint(final Point mousePoint, final boolean show) {
