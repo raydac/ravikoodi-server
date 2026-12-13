@@ -10,12 +10,16 @@ import lombok.Data;
 @JsonIgnoreProperties(ignoreUnknown = true)
 public class ApplicationProperties {
 
-  public static final String[] ALL_NAMES = {"name", "muted", "volume", "version", "language"};
+  private static final String[] ALL_NAMES = {"name", "muted", "volume", "version", "language"};
   private final Map<String, Object> extraProperties = new HashMap<>();
   private String name;
   private Boolean muted;
   private Long volume;
   private ApplicationVersion version;
+
+  public static String[] getAllNames() {
+    return ALL_NAMES.clone();
+  }
 
   @JsonAnySetter
   public void addExtraProperty(String key, Object value) {

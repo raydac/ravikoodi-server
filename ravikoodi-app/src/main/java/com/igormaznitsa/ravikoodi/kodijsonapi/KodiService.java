@@ -37,6 +37,7 @@ public class KodiService {
   private final KodiAddress address;
   private final Duration requestTimeout;
   private final URL url;
+
   public KodiService(final KodiAddress address, final Duration requestTimeout)
       throws MalformedURLException {
     this.requestTimeout = requestTimeout;
@@ -57,7 +58,8 @@ public class KodiService {
 
   public ApplicationProperties getAllApplicationProperties() throws Throwable {
     return makeJsonRpcClient().invoke("Application.GetProperties",
-        new ApplicationPropertiesReq(ApplicationProperties.ALL_NAMES), ApplicationProperties.class);
+        new ApplicationPropertiesReq(ApplicationProperties.getAllNames()),
+        ApplicationProperties.class);
   }
 
   public ApplicationProperties getApplicationProperties(final String... properties)
