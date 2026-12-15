@@ -171,25 +171,11 @@ public class KodiService {
 
   private boolean canInvokeSystemPower(final JsonRpcHttpClient client,
                                        final String capability) throws Throwable {
-    if (!this.hasJsonRpcControlPower(client)) {
-      return false;
-    }
     final ApplicationProperties properties =
         client.invoke("System.GetProperties", new ApplicationPropertiesReq(capability),
             ApplicationProperties.class);
     return properties.getExtraProperties().containsKey(capability) &&
         Boolean.parseBoolean(String.valueOf(properties.getExtraProperties().get(capability)));
-  }
-
-  private boolean hasJsonRpcControlPower(final JsonRpcHttpClient client) {
-    try {
-      final JsonRpcPermissions permissions =
-          client.invoke("JSONRPC.Permission", new Empty(), JsonRpcPermissions.class);
-      return permissions.canControlPower();
-    } catch (Throwable ex) {
-      LOGGER.warn("Can't read JSON-RPC power permission", ex);
-      return false;
-    }
   }
 
   public String setPlayerAudiostream(final ActivePlayerInfo player, final AudioStream stream)
