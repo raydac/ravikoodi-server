@@ -74,7 +74,6 @@ public final class PlayerPanel extends javax.swing.JPanel {
   private final AtomicLong speed = new AtomicLong();
   private final AtomicReference<Subtitle> lastDetectedSubtitle = new AtomicReference<>();
   private final AtomicReference<AudioStream> lastDetectedAudiostream = new AtomicReference<>();
-  private final AtomicBoolean lastSubtitleEnabled = new AtomicBoolean();
   private final AtomicReference<PlayerProperties> lastProperties = new AtomicReference<>();
   private final Icon ICO_MOVIE = new ImageIcon(Utils.loadImage("32_movies.png"));
   private final Icon ICO_MUSIC = new ImageIcon(Utils.loadImage("32_music.png"));
@@ -204,9 +203,25 @@ public final class PlayerPanel extends javax.swing.JPanel {
   public void dispose() {
   }
 
+  static boolean subtitleTrackChoiceEnabled(final int subtitleCount,
+                                            final boolean subtitlesEnabled) {
+    return subtitleCount > 1 && subtitlesEnabled;
+  }
+
   private void focusSelectedSubtitle(final Subtitle subtitle, final boolean enabled) {
     this.comboSubtitle.setSelectedItem(subtitle);
+    this.showSubtitleEnabled(enabled);
+  }
+
+  private void showSubtitleEnabled(final boolean enabled) {
     this.checkboxSubtitleEabled.setSelected(enabled);
+    this.syncSubtitleTrackChoice();
+  }
+
+  private void syncSubtitleTrackChoice() {
+    this.comboSubtitle.setEnabled(subtitleTrackChoiceEnabled(
+        this.comboSubtitle.getModel().getSize(),
+        this.checkboxSubtitleEabled.isSelected()));
   }
 
   private void focusSelectedAudiostream(final AudioStream audioStream) {
@@ -255,7 +270,6 @@ public final class PlayerPanel extends javax.swing.JPanel {
 
       this.lastProperties.set(properties);
       this.paused.set(properties.getSpeed() == 0L);
-      this.lastSubtitleEnabled.set(properties.isSubtitleenabled());
 
       SwingUtilities.invokeLater(() -> this.showPlayerState(
           generation,
@@ -311,7 +325,6 @@ public final class PlayerPanel extends javax.swing.JPanel {
         properties.getSubtitles() == null ? new Subtitle[0] : properties.getSubtitles();
     this.comboAudio.setModel(new DefaultComboBoxModel<>(audioStreams));
     this.comboSubtitle.setModel(new DefaultComboBoxModel<>(subtitles));
-    this.comboSubtitle.setEnabled(this.comboSubtitle.getModel().getSize() > 1);
     this.checkboxSubtitleEabled.setEnabled(this.comboSubtitle.getModel().getSize() > 0);
     this.comboAudio.setEnabled(this.comboAudio.getModel().getSize() > 1);
     this.lastDetectedAudiostream.set(properties.getCurrentaudiostream());
@@ -339,7 +352,7 @@ public final class PlayerPanel extends javax.swing.JPanel {
     }
     this.progressTime.setValue((int) Math.round(properties.getPercentage() * 100d));
     this.progressTime.setString(this.playbackTime(properties.getTime()).toString());
-    this.checkboxSubtitleEabled.setSelected(properties.isSubtitleenabled());
+    this.showSubtitleEnabled(properties.isSubtitleenabled());
     this.buttonPausePlay.setIcon(speed == 0 ? this.ICO_BIG_PLAY : this.ICO_BIG_PAUSE);
     this.labelSpeed.setText("<html><b>Speed: " + speed + "</b></html>");
   }
@@ -640,19 +653,29 @@ public final class PlayerPanel extends javax.swing.JPanel {
     if (this.enableListeners) {
       final Subtitle newSubtitle = (Subtitle) this.comboSubtitle.getSelectedItem();
       if (newSubtitle != null && !newSubtitle.equals(this.lastDetectedSubtitle.get())) {
-        sendSubtitle(newSubtitle, this.checkboxSubtitleEabled.isSelected());
+        this.sendSubtitleTrack(newSubtitle);
       }
     }
   }
 
-  private void sendSubtitle(final Subtitle subtitle, final boolean enable) {
-    executors.submit(() -> {
+  private void sendSubtitleTrack(final Subtitle subtitle) {
+    this.executors.submit(() -> {
       try {
-        LOGGER.info("Trying to change subtite of '{}' to '{}', enable={}", this.playerInfo,
-            subtitle, enable);
-        this.kodiComm.setPlayerSubtitle(this.playerInfo, subtitle, enable);
+        LOGGER.info("Trying to change subtitle of '{}' to '{}'", this.playerInfo, subtitle);
+        this.kodiComm.setPlayerSubtitle(this.playerInfo, subtitle, true);
       } catch (Throwable thr) {
-        LOGGER.error("Error during set player audiostream", thr);
+        LOGGER.error("Error during set player subtitle", thr);
+      }
+    });
+  }
+
+  private void sendSubtitleVisible(final boolean visible) {
+    this.executors.submit(() -> {
+      try {
+        LOGGER.info("Trying to change subtitle visibility of '{}' to {}", this.playerInfo, visible);
+        this.kodiComm.setPlayerSubtitleVisible(this.playerInfo, visible);
+      } catch (Throwable thr) {
+        LOGGER.error("Error during set player subtitle visibility", thr);
       }
     });
   }
@@ -660,8 +683,8 @@ public final class PlayerPanel extends javax.swing.JPanel {
   private void checkboxSubtitleEabledActionPerformed(java.awt.event.ActionEvent evt) {
     if (this.enableListeners) {
       this.updateStatusCounter.incrementAndGet();
-      sendSubtitle((Subtitle) this.comboSubtitle.getModel().getSelectedItem(),
-          this.checkboxSubtitleEabled.isSelected());
+      this.syncSubtitleTrackChoice();
+      this.sendSubtitleVisible(this.checkboxSubtitleEabled.isSelected());
     }
   }
 

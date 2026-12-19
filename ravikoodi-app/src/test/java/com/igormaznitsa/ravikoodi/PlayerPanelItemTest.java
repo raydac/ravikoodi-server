@@ -1,7 +1,9 @@
 package com.igormaznitsa.ravikoodi;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotEquals;
+import static org.junit.Assert.assertTrue;
 
 import com.igormaznitsa.ravikoodi.kodijsonapi.PlaylistFileItem;
 import org.junit.Test;
@@ -46,5 +48,13 @@ public class PlayerPanelItemTest {
     assertNotEquals(unnamed, named);
     assertEquals("Concert",
         PlayerPanel.playingItemTitle(item("https://example/a", "Concert", "video")));
+  }
+
+  @Test
+  public void testSubtitleTrackChoiceFollowsCountAndEnabledFlag() {
+    assertFalse(PlayerPanel.subtitleTrackChoiceEnabled(0, true));
+    assertFalse(PlayerPanel.subtitleTrackChoiceEnabled(1, true));
+    assertFalse(PlayerPanel.subtitleTrackChoiceEnabled(2, false));
+    assertTrue(PlayerPanel.subtitleTrackChoiceEnabled(2, true));
   }
 }

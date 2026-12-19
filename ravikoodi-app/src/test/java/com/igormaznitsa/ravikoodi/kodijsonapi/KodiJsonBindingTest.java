@@ -140,6 +140,20 @@ public class KodiJsonBindingTest {
   }
 
   @Test
+  public void serializesKodiSubtitleTrackAndVisibilityRequests() throws Exception {
+    final ActivePlayerInfo player = new ActivePlayerInfo(7L, "video");
+    final Subtitle subtitle = KodiService.mapper().readValue(
+        "{\"index\":2,\"language\":\"eng\",\"name\":\"English\"}", Subtitle.class);
+
+    assertEquals("{\"playerid\":7,\"subtitle\":2,\"enable\":true}",
+        KodiService.mapper().writeValueAsString(new PlayerSubtitleReq(player, subtitle, true)));
+    assertEquals("{\"playerid\":7,\"subtitle\":\"off\",\"enable\":false}",
+        KodiService.mapper().writeValueAsString(new PlayerSubtitleReq(player, false)));
+    assertEquals("{\"playerid\":7,\"subtitle\":\"on\",\"enable\":true}",
+        KodiService.mapper().writeValueAsString(new PlayerSubtitleReq(player, true)));
+  }
+
+  @Test
   public void formatsKodiPlaybackDurationsBeyondOneDay() throws Exception {
     final Time duration = KodiService.mapper().readValue(
         "{\"hours\":25,\"minutes\":2,\"seconds\":3,\"milliseconds\":4}", Time.class);

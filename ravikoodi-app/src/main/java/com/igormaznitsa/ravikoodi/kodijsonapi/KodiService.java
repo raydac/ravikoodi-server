@@ -190,6 +190,12 @@ public class KodiService {
         new PlayerSubtitleReq(player, subtitle, enable), String.class);
   }
 
+  public String setPlayerSubtitleVisible(final ActivePlayerInfo player, final boolean visible)
+      throws Throwable {
+    return makeJsonRpcClient().invoke("Player.SetSubtitle",
+        new PlayerSubtitleReq(player, visible), String.class);
+  }
+
   public PlaylistItems getPlaylistItems(final Playlist playlist) throws Throwable {
     return makeJsonRpcClient().invoke("Playlist.GetItems", new PlaylistReq(playlist),
         PlaylistItems.class);

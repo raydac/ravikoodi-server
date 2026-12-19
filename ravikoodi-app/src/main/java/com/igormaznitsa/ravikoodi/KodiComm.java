@@ -191,6 +191,16 @@ public class KodiComm {
         if (service.isPresent()) {
             service.get().setPlayerSubtitle(playerInfo, subtitle, enable);
         } else {
+          throw new IllegalStateException("Can't get kodi service");
+        }
+    }
+
+  public void setPlayerSubtitleVisible(@NonNull final ActivePlayerInfo playerInfo,
+                                       final boolean visible) throws Throwable {
+    final Optional<KodiService> service = this.makeKodiService();
+    if (service.isPresent()) {
+      service.get().setPlayerSubtitleVisible(playerInfo, visible);
+        } else {
             throw new IllegalStateException("Can't get kodi service");
         }
     }

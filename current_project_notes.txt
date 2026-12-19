@@ -1,4 +1,5 @@
 ## 1. Implementation Progress
+- Player panel subtitle checkbox sends Kodi `Player.SetSubtitle` `"off"` / `"on"`. A track index with `enable: false` does not hide visible subtitles. The subtitle combo stays enabled only when more than one track exists and subtitles are on. Progress refresh keeps the checkbox and combo in sync with `subtitleenabled`.
 - The file-tree pane opens at the toolbar's preferred width, so the trash button stays visible. Its minimum width is that same toolbar width.
 - A selected file in the folder tree can be moved to the trash. The toolbar button sits next to screen streaming and is enabled only when a file is selected. Confirmation is required. Order is `Desktop.moveToTrash`, then JNA `FileUtils` when `hasTrash()` is true, then the session trash. This GNOME session has no JNA trash, so the file is moved with `gio trash`. A KDE session uses `kioclient move … trash:/`, and `gio` only when no kioclient is installed. Success drops the file from the tree and clears the selection. Failure leaves the tree unchanged and shows an error dialog. The attempt, cancel, tool, and result are logged.
 - Direct YouTube open lists videos that already include a soundtrack. When none do, the join checkbox starts on and the list shows picture-plus-soundtrack pairs. Joining downloads both files with the YouTube loader into the selected video folder, shows progress, then merges them with FFmpeg into a new file that does not replace an existing one. Temporary files are removed. Cancel interrupts the download and kills FFmpeg.
@@ -23,6 +24,7 @@
 - Linux X11: Chromium's `FindWindowFor` checks `XdndAware` only on the window under the pointer and does not walk parents. Swing draws into a child named "Content window" that has no `XdndAware`, so Chromium never sends `XdndEnter`. `XdndProxy` on that child and on the shell (both set to the shell, type `WINDOW`) makes Chromium deliver the drag to the shell Java already registered. Firefox already walks up to that shell.
 - Chrome can send `XdndPosition` with action 0. Java then answers `XdndStatus` with accept 0 unless `dragEnter`/`dragOver` calls `acceptDrag(ACTION_COPY)`.
 - JDK flavormap maps `text/uri-list` only to `javaFileListFlavor`. Non-file URIs are dropped, so a Chrome http link arrives as an empty file list. Read `text/uri-list`, `text/html`, and `text/x-moz-url` (UTF-16) as bytes. A native Wayland Chromium talking to an X11 JVM still will not deliver a drop. The running copy in `~/Programs/ravikoodi` is a packaged jar; it does not pick up workspace changes until it is rebuilt.
+- Kodi `Player.SetSubtitle` treats `enable` as "show subtitles after selecting this track". `enable: false` leaves already visible subtitles on screen. Hiding and showing use the string values `"off"` and `"on"`.
 - Kodi keeps the same player id when a new file replaces the current one. The panel must compare `Player.GetItem` file/label/type; a one-shot full refresh can observe the previous item and then never update the title.
 - A slower full refresh used to be discarded when a faster progress refresh painted first (`updateStatusCounter`).
 - Kodi seeks by sending `Range: bytes=<offset>-` (sometimes a closed or overshot end) to the embedded `com.sun.net.httpserver` handler in `InternalServer`. After a range is fully read it sends the next one on the same connection. The JDK server reads that request only after the response body is closed. Kodi's file cache waits 10 seconds for the first byte, then the player stops.
@@ -58,6 +60,7 @@
 - `mvn -pl ravikoodi-app -am test -Dtest=YoutubeVariantsTest`
 - `mvn -pl ravikoodi-app -am test -Dtest=HttpRangeTest,InternalServerRangeTest`
 - `mvn -pl ravikoodi-app -am test -Dtest=KodiJsonBindingTest`
+- `mvn -pl ravikoodi-app -am test -Dtest=PlayerPanelItemTest,KodiJsonBindingTest`
 - SpotBugs: `mvn -pl ravikoodi-app -am verify -DskipTests`. Exclusions live in `ravikoodi-app/spotbugs-exclude.xml`.
 - RFC 9110 byte ranges: open `bytes=start-`, closed `bytes=start-end`, suffix `bytes=-n`, unsatisfiable `416` + `bytes */size`.
 
