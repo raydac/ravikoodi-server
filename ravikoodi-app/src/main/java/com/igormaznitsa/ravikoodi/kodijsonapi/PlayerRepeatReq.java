@@ -22,12 +22,12 @@ import org.jspecify.annotations.NonNull;
 
 @EqualsAndHashCode(callSuper = true)
 public class PlayerRepeatReq extends PlayerIdReq {
-    @JsonProperty("repeat")
-    protected String repeat;
+  @JsonProperty("repeat")
+  protected String repeat;
 
-    public PlayerRepeatReq(@NonNull final ActivePlayerInfo playerInfo,
-                           @NonNull final String repeat) {
-        super(playerInfo);
-        this.repeat = repeat;
-    }
+  public PlayerRepeatReq(@NonNull final ActivePlayerInfo playerInfo,
+                         @NonNull final String repeat) {
+    super(playerInfo);
+    this.repeat = repeat;
+  }
 }

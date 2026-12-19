@@ -192,6 +192,11 @@ public final class PlayerPanel extends javax.swing.JPanel {
     return value == null ? "" : value;
   }
 
+  static boolean subtitleTrackChoiceEnabled(final int subtitleCount,
+                                            final boolean subtitlesEnabled) {
+    return subtitleCount > 1 && subtitlesEnabled;
+  }
+
   public boolean isPaused() {
     return this.paused.get();
   }
@@ -201,11 +206,6 @@ public final class PlayerPanel extends javax.swing.JPanel {
   }
 
   public void dispose() {
-  }
-
-  static boolean subtitleTrackChoiceEnabled(final int subtitleCount,
-                                            final boolean subtitlesEnabled) {
-    return subtitleCount > 1 && subtitlesEnabled;
   }
 
   private void focusSelectedSubtitle(final Subtitle subtitle, final boolean enabled) {

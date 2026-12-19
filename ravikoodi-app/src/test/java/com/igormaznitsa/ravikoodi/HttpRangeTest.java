@@ -7,7 +7,7 @@ import static org.junit.Assert.assertTrue;
 import org.junit.Test;
 
 public class HttpRangeTest {
-  
+
   @Test
   public void testStartFromZero() {
     final HttpRange range = new HttpRange("bytes=0-", 1000);
@@ -15,13 +15,13 @@ public class HttpRangeTest {
     assertEquals(999, range.getEnd());
     assertEquals(1000, range.getLength());
   }
-  
+
   @Test
   public void testHeaderString() {
     final HttpRange range = new HttpRange("bytes=64312833-64657026", 64657027);
     assertEquals("bytes 64312833-64657026/64657027", range.toStringForHeader());
   }
-  
+
   @Test
   public void testInterval1() {
     final HttpRange range = new HttpRange("bytes=64312833-64657026", 64657027);
@@ -29,7 +29,7 @@ public class HttpRangeTest {
     assertEquals(64657026, range.getEnd());
     assertEquals(344194, range.getLength());
   }
-  
+
   @Test
   public void testInterval2() {
     final HttpRange range = new HttpRange("bytes=1073152-64313343", 64657027);

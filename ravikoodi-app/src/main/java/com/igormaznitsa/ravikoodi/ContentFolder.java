@@ -27,56 +27,56 @@ import org.slf4j.LoggerFactory;
 
 public final class ContentFolder implements ContentTreeItem {
 
-    private static final Logger LOGGER = LoggerFactory.getLogger(ContentFolder.class);
+  private static final Logger LOGGER = LoggerFactory.getLogger(ContentFolder.class);
 
-    private final Path filePath;
-    private final String fileName;
-    private final List<ContentTreeItem> files = new ArrayList<>();
+  private final Path filePath;
+  private final String fileName;
+  private final List<ContentTreeItem> files = new ArrayList<>();
 
-    public ContentFolder(@NonNull final Path filePath) throws IOException {
-        this.filePath = filePath;
-        final Path pathName = this.filePath.getFileName();
-        this.fileName = pathName == null ? this.filePath.toString() : pathName.toString();
+  public ContentFolder(@NonNull final Path filePath) throws IOException {
+    this.filePath = filePath;
+    final Path pathName = this.filePath.getFileName();
+    this.fileName = pathName == null ? this.filePath.toString() : pathName.toString();
 
-        Files.list(filePath).filter(f -> Files.isReadable(f) && (Files.isDirectory(f) ||
-            MimeTypes.ContentType.findType(f) != MimeTypes.ContentType.UNKNOWN)).peek(f -> {
-            if (Files.isDirectory(f)) {
-                try {
-                    this.files.add(new ContentFolder(f));
-                } catch (IOException ex) {
-                    LOGGER.error("Can't read folder {}", f, ex);
-                }
-            } else {
-                this.files.add(new ContentFile(f, MimeTypes.ContentType.findType(f)));
-            }
-        }).count();
+    Files.list(filePath).filter(f -> Files.isReadable(f) && (Files.isDirectory(f) ||
+        MimeTypes.ContentType.findType(f) != MimeTypes.ContentType.UNKNOWN)).peek(f -> {
+      if (Files.isDirectory(f)) {
+        try {
+          this.files.add(new ContentFolder(f));
+        } catch (IOException ex) {
+          LOGGER.error("Can't read folder {}", f, ex);
+        }
+      } else {
+        this.files.add(new ContentFile(f, MimeTypes.ContentType.findType(f)));
+      }
+    }).count();
 
-        this.files.sort(CONTENT_ITEM_COMPARATOR);
-    }
+    this.files.sort(CONTENT_ITEM_COMPARATOR);
+  }
 
-    @Override
-    @NonNull
-    public String getFileNameAsString() {
-        return this.fileName;
-    }
+  @Override
+  @NonNull
+  public String getFileNameAsString() {
+    return this.fileName;
+  }
 
-    @NonNull
-    public List<ContentTreeItem> getFiles() {
-        return List.copyOf(this.files);
-    }
+  @NonNull
+  public List<ContentTreeItem> getFiles() {
+    return List.copyOf(this.files);
+  }
 
   public boolean remove(@NonNull final ContentTreeItem item) {
     return this.files.remove(item);
   }
 
-    @NonNull
-    public Path getFilePath() {
-        return this.filePath;
-    }
+  @NonNull
+  public Path getFilePath() {
+    return this.filePath;
+  }
 
-    @Override
-    @NonNull
-    public String toString() {
-        return this.getFileNameAsString();
-    }
+  @Override
+  @NonNull
+  public String toString() {
+    return this.getFileNameAsString();
+  }
 }

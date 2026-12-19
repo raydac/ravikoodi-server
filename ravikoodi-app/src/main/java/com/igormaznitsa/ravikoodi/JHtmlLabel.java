@@ -30,7 +30,6 @@ import java.util.Locale;
 import java.util.Objects;
 import java.util.Properties;
 import java.util.concurrent.CopyOnWriteArrayList;
-
 import javax.swing.Icon;
 import javax.swing.JLabel;
 import javax.swing.text.SimpleAttributeSet;
@@ -98,6 +97,7 @@ public final class JHtmlLabel extends JLabel {
     this.addMouseListener(mouseAdapter);
     this.addMouseMotionListener(mouseAdapter);
   }
+
   public JHtmlLabel(@Nullable final String text, final int horizontalAlignment) {
     this(text == null ? "" : text, null, horizontalAlignment);
   }

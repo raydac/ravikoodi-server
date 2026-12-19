@@ -25,26 +25,26 @@ import javax.swing.table.TableCellEditor;
 
 public class FilePathCellEditor extends AbstractCellEditor implements TableCellEditor {
 
-    private final AtomicReference<File> dirRef = new AtomicReference<>();
-    private final FilePathEditor editor;
+  private final AtomicReference<File> dirRef = new AtomicReference<>();
+  private final FilePathEditor editor;
 
-    public FilePathCellEditor(final File file) {
-        super();
-        this.editor = new FilePathEditor(FilePathCellEditor.this, dirRef);
-        this.dirRef.set(file);
-        editor.text.addActionListener(a -> this.stopCellEditing());
-    }
+  public FilePathCellEditor(final File file) {
+    super();
+    this.editor = new FilePathEditor(FilePathCellEditor.this, dirRef);
+    this.dirRef.set(file);
+    editor.text.addActionListener(a -> this.stopCellEditing());
+  }
 
-    @Override
-    public Object getCellEditorValue() {
-        return this.editor.getPath();
-    }
+  @Override
+  public Object getCellEditorValue() {
+    return this.editor.getPath();
+  }
 
-    @Override
-    public Component getTableCellEditorComponent(JTable table, Object value, boolean isSelected,
-                                                 int row, int column) {
-        this.editor.setPath((File) value);
-        return this.editor;
-    }
+  @Override
+  public Component getTableCellEditorComponent(JTable table, Object value, boolean isSelected,
+                                               int row, int column) {
+    this.editor.setPath((File) value);
+    return this.editor;
+  }
 
 }

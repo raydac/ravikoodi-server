@@ -6,15 +6,15 @@ import java.util.Map;
 
 public class PlayerOpenPlaylistReq {
 
-    @JsonProperty(value = "item")
-    protected final PlayerOpenPlaylistItem item;
+  @JsonProperty(value = "item")
+  protected final PlayerOpenPlaylistItem item;
 
-    @JsonProperty(value = "options")
-    protected final Map<String, ?> options;
+  @JsonProperty(value = "options")
+  protected final Map<String, ?> options;
 
   public PlayerOpenPlaylistReq(final Playlist playlist, final Map<String, ?> options) {
-        this.item = new PlayerOpenPlaylistItem(playlist);
-        this.options = options == null ? null : new HashMap<>(options);
-    }
+    this.item = new PlayerOpenPlaylistItem(playlist);
+    this.options = options == null ? null : new HashMap<>(options);
+  }
 
 }

@@ -26,36 +26,36 @@ import org.springframework.stereotype.Component;
 @Component
 public class DialogNotifier implements GuiMessager {
 
-    private final ApplicationContext applicationContext;
+  private final ApplicationContext applicationContext;
 
-    public DialogNotifier(final ApplicationContext context) {
-        this.applicationContext = context;
-    }
+  public DialogNotifier(final ApplicationContext context) {
+    this.applicationContext = context;
+  }
 
-    private Window findApplicationWindow() {
-        return this.applicationContext.getBean(Window.class);
-    }
+  private Window findApplicationWindow() {
+    return this.applicationContext.getBean(Window.class);
+  }
 
-    @Override
-    public void showErrorMessage(@NonNull final String title, @NonNull final String message) {
-        final Window window = this.findApplicationWindow();
-        SwingUtilities.invokeLater(
-            () -> JOptionPane.showMessageDialog(window, message, title, JOptionPane.ERROR_MESSAGE));
-    }
+  @Override
+  public void showErrorMessage(@NonNull final String title, @NonNull final String message) {
+    final Window window = this.findApplicationWindow();
+    SwingUtilities.invokeLater(
+        () -> JOptionPane.showMessageDialog(window, message, title, JOptionPane.ERROR_MESSAGE));
+  }
 
-    @Override
-    public void showWarningMessage(@NonNull final String title, @NonNull final String message) {
-        final Window window = this.findApplicationWindow();
-        SwingUtilities.invokeLater(
-            () -> JOptionPane.showMessageDialog(window, message, title,
-                JOptionPane.WARNING_MESSAGE));
-    }
+  @Override
+  public void showWarningMessage(@NonNull final String title, @NonNull final String message) {
+    final Window window = this.findApplicationWindow();
+    SwingUtilities.invokeLater(
+        () -> JOptionPane.showMessageDialog(window, message, title,
+            JOptionPane.WARNING_MESSAGE));
+  }
 
-    @Override
-    public void showInfoMessage(@NonNull final String title, @NonNull final String message) {
-        final Window window = this.findApplicationWindow();
-        SwingUtilities.invokeLater(() -> JOptionPane.showMessageDialog(window, message, title,
-            JOptionPane.INFORMATION_MESSAGE));
-    }
+  @Override
+  public void showInfoMessage(@NonNull final String title, @NonNull final String message) {
+    final Window window = this.findApplicationWindow();
+    SwingUtilities.invokeLater(() -> JOptionPane.showMessageDialog(window, message, title,
+        JOptionPane.INFORMATION_MESSAGE));
+  }
 
 }

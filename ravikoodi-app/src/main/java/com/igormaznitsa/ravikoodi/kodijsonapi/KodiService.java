@@ -50,6 +50,11 @@ public class KodiService {
     return MAPPER;
   }
 
+  private static boolean isSeekPayloadFormatError(final JsonRpcClientException ex) {
+    final int code = ex.getCode();
+    return code == -32600 || code == -32602;
+  }
+
   public PlaylistProperties getPlaylistProperties(final Playlist playlist,
                                                   final String... properties) throws Throwable {
     final PlaylistPropertiesRequest request = new PlaylistPropertiesRequest(playlist, properties);
@@ -78,11 +83,6 @@ public class KodiService {
                                               final String... playerProperties) throws Throwable {
     final PlayerPropertiesRequest request = new PlayerPropertiesRequest(player, playerProperties);
     return makeJsonRpcClient().invoke("Player.GetProperties", request, PlayerProperties.class);
-  }
-
-  private static boolean isSeekPayloadFormatError(final JsonRpcClientException ex) {
-    final int code = ex.getCode();
-    return code == -32600 || code == -32602;
   }
 
   public PlayerSeekResult doPlayerSeekPercentage(final ActivePlayerInfo player,

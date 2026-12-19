@@ -20,18 +20,18 @@ import java.util.Comparator;
 import org.jspecify.annotations.NonNull;
 
 public interface ContentTreeItem {
-    static final Comparator<ContentTreeItem> CONTENT_ITEM_COMPARATOR =
-        (@NonNull final ContentTreeItem o1, @NonNull final ContentTreeItem o2) -> {
+  static final Comparator<ContentTreeItem> CONTENT_ITEM_COMPARATOR =
+      (@NonNull final ContentTreeItem o1, @NonNull final ContentTreeItem o2) -> {
         if (o1 instanceof ContentFolder && o2 instanceof ContentFile) {
-            return -1;
+          return -1;
         } else if (o1 instanceof ContentFile && o2 instanceof ContentFolder) {
-            return 1;
+          return 1;
         } else {
-            return o1.getFileNameAsString().compareTo(o2.getFileNameAsString());
+          return o1.getFileNameAsString().compareTo(o2.getFileNameAsString());
         }
-        };
+      };
 
 
-    @NonNull
-    String getFileNameAsString();
+  @NonNull
+  String getFileNameAsString();
 }

@@ -35,6 +35,34 @@ public class UploadingFileRegistry {
   @Autowired
   private ScheduledExecutorService executor;
 
+  static void parkRecord(final Map<String, UploadFileRecord> parked,
+                         final UploadFileRecord record, final long now) {
+    record.setValidUntil(now + PARKED_KEEP_MILLISECONDS);
+    parked.put(record.getId(), record);
+    trimParkedRecords(parked);
+  }
+
+  static void dropStaleParkedRecords(final Map<String, UploadFileRecord> parked, final long now) {
+    if (parked == null || parked.isEmpty()) {
+      return;
+    }
+    parked.entrySet().removeIf(entry -> entry.getValue().getValidUntil() < now);
+    trimParkedRecords(parked);
+  }
+
+  private static void trimParkedRecords(final Map<String, UploadFileRecord> parked) {
+    final int overflow = parked.size() - MAX_PARKED_RECORDS;
+    if (overflow <= 0) {
+      return;
+    }
+    parked.entrySet().stream()
+        .sorted(Comparator.comparingLong(entry -> entry.getValue().getValidUntil()))
+        .limit(overflow)
+        .map(Map.Entry::getKey)
+        .toList()
+        .forEach(parked::remove);
+  }
+
   public void setRemovedRecordsStore(final Map<String, UploadFileRecord> store) {
     this.removedFileRecordStore.set(store);
   }
@@ -57,36 +85,8 @@ public class UploadingFileRegistry {
     }
   }
 
-  static void parkRecord(final Map<String, UploadFileRecord> parked,
-                         final UploadFileRecord record, final long now) {
-    record.setValidUntil(now + PARKED_KEEP_MILLISECONDS);
-    parked.put(record.getId(), record);
-    trimParkedRecords(parked);
-  }
-
   private boolean isExpired(final UploadFileRecord record, final long now) {
     return record.getUploadsCounter() == 0 && record.getValidUntil() < now;
-  }
-
-  static void dropStaleParkedRecords(final Map<String, UploadFileRecord> parked, final long now) {
-    if (parked == null || parked.isEmpty()) {
-      return;
-    }
-    parked.entrySet().removeIf(entry -> entry.getValue().getValidUntil() < now);
-    trimParkedRecords(parked);
-  }
-
-  private static void trimParkedRecords(final Map<String, UploadFileRecord> parked) {
-    final int overflow = parked.size() - MAX_PARKED_RECORDS;
-    if (overflow <= 0) {
-      return;
-    }
-    parked.entrySet().stream()
-        .sorted(Comparator.comparingLong(entry -> entry.getValue().getValidUntil()))
-        .limit(overflow)
-        .map(Map.Entry::getKey)
-        .toList()
-        .forEach(parked::remove);
   }
 
   private void collectTimeoutFiles() {

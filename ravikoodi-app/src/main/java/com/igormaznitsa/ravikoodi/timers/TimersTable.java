@@ -67,409 +67,409 @@ import org.jspecify.annotations.Nullable;
 
 public final class TimersTable extends JPanel {
 
-    private static final DateTimeFormatter HHMMSS_FORMATTER =
-        DateTimeFormatter.ofPattern("HH:mm:ss");
+  private static final DateTimeFormatter HHMMSS_FORMATTER =
+      DateTimeFormatter.ofPattern("HH:mm:ss");
 
-    private final JTable timersTable;
+  private final JTable timersTable;
 
-    public TimersTable(@NonNull final File dir, @NonNull final List<TimerResource> timers) {
-        super(new BorderLayout());
+  public TimersTable(@NonNull final File dir, @NonNull final List<TimerResource> timers) {
+    super(new BorderLayout());
 
-        this.timersTable = new JTable();
-        this.timersTable.setShowVerticalLines(true);
-        this.timersTable.setShowHorizontalLines(true);
-        this.timersTable.setAutoResizeMode(JTable.AUTO_RESIZE_LAST_COLUMN);
+    this.timersTable = new JTable();
+    this.timersTable.setShowVerticalLines(true);
+    this.timersTable.setShowHorizontalLines(true);
+    this.timersTable.setAutoResizeMode(JTable.AUTO_RESIZE_LAST_COLUMN);
 
-        this.add(new JScrollPane(this.timersTable), BorderLayout.CENTER);
+    this.add(new JScrollPane(this.timersTable), BorderLayout.CENTER);
 
-        final TimersTableModel model = new TimersTableModel(timers);
+    final TimersTableModel model = new TimersTableModel(timers);
 
-        this.timersTable.setModel(model);
+    this.timersTable.setModel(model);
 
-        this.timersTable.getTableHeader().setReorderingAllowed(false);
+    this.timersTable.getTableHeader().setReorderingAllowed(false);
 
-        this.timersTable.getColumnModel().getColumn(2).setCellRenderer(new LocalTimeCellRenderer());
-        this.timersTable.getColumnModel().getColumn(2).setCellEditor(new LocalTimeCellEditor());
+    this.timersTable.getColumnModel().getColumn(2).setCellRenderer(new LocalTimeCellRenderer());
+    this.timersTable.getColumnModel().getColumn(2).setCellEditor(new LocalTimeCellEditor());
 
-        this.timersTable.getColumnModel().getColumn(3).setCellRenderer(new LocalTimeCellRenderer());
-        this.timersTable.getColumnModel().getColumn(3).setCellEditor(new LocalTimeCellEditor());
+    this.timersTable.getColumnModel().getColumn(3).setCellRenderer(new LocalTimeCellRenderer());
+    this.timersTable.getColumnModel().getColumn(3).setCellEditor(new LocalTimeCellEditor());
 
-        this.timersTable.getColumnModel().getColumn(4).setCellRenderer(new FilePathCellRenderer());
-        this.timersTable.getColumnModel().getColumn(4).setCellEditor(new FilePathCellEditor(dir));
+    this.timersTable.getColumnModel().getColumn(4).setCellRenderer(new FilePathCellRenderer());
+    this.timersTable.getColumnModel().getColumn(4).setCellEditor(new FilePathCellEditor(dir));
 
-        final JPanel buttonPanel = new JPanel(new GridBagLayout());
+    final JPanel buttonPanel = new JPanel(new GridBagLayout());
 
-        GridBagConstraints gbc =
-            new GridBagConstraints(0, GridBagConstraints.RELATIVE, 1, 1, 1, 1,
-                GridBagConstraints.WEST,
-                GridBagConstraints.HORIZONTAL, new Insets(1, 1, 1, 1), 0, 0);
+    GridBagConstraints gbc =
+        new GridBagConstraints(0, GridBagConstraints.RELATIVE, 1, 1, 1, 1,
+            GridBagConstraints.WEST,
+            GridBagConstraints.HORIZONTAL, new Insets(1, 1, 1, 1), 0, 0);
 
-        final JButton addTimer = new JButton("Add");
-        final JButton removeTimer = new JButton("Remove");
-        final JButton removeAll = new JButton("Remove All");
-        final JButton enableAll = new JButton("Enable All");
-        final JButton disableAll = new JButton("Disable All");
+    final JButton addTimer = new JButton("Add");
+    final JButton removeTimer = new JButton("Remove");
+    final JButton removeAll = new JButton("Remove All");
+    final JButton enableAll = new JButton("Enable All");
+    final JButton disableAll = new JButton("Disable All");
 
-        enableAll.addActionListener(
-            e -> ((TimersTableModel) this.timersTable.getModel()).enableAll());
+    enableAll.addActionListener(
+        e -> ((TimersTableModel) this.timersTable.getModel()).enableAll());
 
-        disableAll.addActionListener(
-            e -> ((TimersTableModel) this.timersTable.getModel()).disableAll());
+    disableAll.addActionListener(
+        e -> ((TimersTableModel) this.timersTable.getModel()).disableAll());
 
-        removeAll.addActionListener(e -> {
-            if (this.timersTable.getRowCount() > 0
-                && JOptionPane.showConfirmDialog(this, "Remove all timers?", "Remove timers",
-                JOptionPane.OK_CANCEL_OPTION) == JOptionPane.OK_OPTION) {
-                ((TimersTableModel) this.timersTable.getModel()).clear();
+    removeAll.addActionListener(e -> {
+      if (this.timersTable.getRowCount() > 0
+          && JOptionPane.showConfirmDialog(this, "Remove all timers?", "Remove timers",
+          JOptionPane.OK_CANCEL_OPTION) == JOptionPane.OK_OPTION) {
+        ((TimersTableModel) this.timersTable.getModel()).clear();
+      }
+    });
+
+    removeTimer.addActionListener(e -> {
+      final int[] indexes = this.timersTable.getSelectedRows();
+      if (indexes.length > 0
+          &&
+          JOptionPane.showConfirmDialog(this,
+              String.format("Remove %d timer(s)?", indexes.length),
+              "Remove timers", JOptionPane.OK_CANCEL_OPTION) == JOptionPane.OK_OPTION) {
+        ((TimersTableModel) this.timersTable.getModel()).removeIndexes(indexes);
+      }
+    });
+
+    buttonPanel.add(addTimer, gbc);
+    buttonPanel.add(removeTimer, gbc);
+    buttonPanel.add(removeAll, gbc);
+    buttonPanel.add(Box.createVerticalStrut(16), gbc);
+    buttonPanel.add(enableAll, gbc);
+    buttonPanel.add(disableAll, gbc);
+
+    gbc.weighty = 10000;
+    buttonPanel.add(Box.createVerticalGlue(), gbc);
+
+    this.add(buttonPanel, BorderLayout.EAST);
+
+    removeTimer.setEnabled(false);
+    removeAll.setEnabled(!timers.isEmpty());
+
+    addTimer.addActionListener(e -> model.addTimer(new TimerResource("Unnamed")));
+
+    this.timersTable.getSelectionModel().addListSelectionListener(event -> {
+      if (this.timersTable.getSelectedRowCount() > 0) {
+        removeTimer.setEnabled(true);
+      }
+      removeAll.setEnabled(this.timersTable.getRowCount() > 0);
+      removeTimer.setEnabled(this.timersTable.getRowCount() != 0);
+    });
+
+    this.addHierarchyListener((HierarchyEvent e) -> {
+      final Window window = SwingUtilities.getWindowAncestor(TimersTable.this);
+      if (window instanceof JDialog) {
+        ((JDialog) window).setResizable(true);
+      }
+    });
+  }
+
+  @NonNull
+  public List<TimerResource> getTimers() {
+    return new ArrayList<>(((TimersTableModel) this.timersTable.getModel()).timers);
+  }
+
+  private static final class LocalTimeEditor extends JPanel {
+
+    private final JFormattedTextField textField;
+    private final TableLookupButton button;
+
+    public LocalTimeEditor(final LocalTime value) {
+      super(new BorderLayout(0, 0));
+      this.textField =
+          new JFormattedTextField(new DateFormatter(new SimpleDateFormat("HH:mm:ss")));
+      this.textField.setBorder(new EmptyBorder(0, 0, 0, 0));
+      this.setTime(value);
+
+      this.button = new TableLookupButton("X");
+
+      this.button.addActionListener(e -> {
+        this.textField.setText("");
+        for (final ActionListener l : textField.getActionListeners()) {
+          l.actionPerformed(new ActionEvent(textField, 0, "ENTER"));
+        }
+      });
+
+      this.textField.addKeyListener(new KeyAdapter() {
+        private boolean onKey(final int keyCode) {
+          if (keyCode == KeyEvent.VK_ENTER && isBlank(textField.getText())) {
+            for (final ActionListener l : textField.getActionListeners()) {
+              l.actionPerformed(new ActionEvent(textField, 0, "ENTER"));
             }
-        });
+            return true;
+          }
+          return false;
+        }
 
-        removeTimer.addActionListener(e -> {
-            final int[] indexes = this.timersTable.getSelectedRows();
-            if (indexes.length > 0
-                &&
-                JOptionPane.showConfirmDialog(this,
-                    String.format("Remove %d timer(s)?", indexes.length),
-                    "Remove timers", JOptionPane.OK_CANCEL_OPTION) == JOptionPane.OK_OPTION) {
-                ((TimersTableModel) this.timersTable.getModel()).removeIndexes(indexes);
-            }
-        });
+        @Override
+        public void keyReleased(KeyEvent e) {
+          if (onKey(e.getKeyCode())) {
+            e.consume();
+          }
+        }
 
-        buttonPanel.add(addTimer, gbc);
-        buttonPanel.add(removeTimer, gbc);
-        buttonPanel.add(removeAll, gbc);
-        buttonPanel.add(Box.createVerticalStrut(16), gbc);
-        buttonPanel.add(enableAll, gbc);
-        buttonPanel.add(disableAll, gbc);
+        @Override
+        public void keyPressed(KeyEvent e) {
+          if (onKey(e.getKeyCode())) {
+            e.consume();
+          }
+        }
 
-        gbc.weighty = 10000;
-        buttonPanel.add(Box.createVerticalGlue(), gbc);
+      });
 
-        this.add(buttonPanel, BorderLayout.EAST);
+      this.add(this.textField, BorderLayout.CENTER);
+      this.add(this.button, BorderLayout.EAST);
 
-        removeTimer.setEnabled(false);
-        removeAll.setEnabled(!timers.isEmpty());
+    }
 
-        addTimer.addActionListener(e -> model.addTimer(new TimerResource("Unnamed")));
+    @Nullable
+    public LocalTime getTime() {
+      if (isBlank(this.textField.getText())) {
+        return null;
+      }
+      return LocalTime.from(
+          ((Date) this.textField.getValue()).toInstant().atZone(ZoneId.systemDefault()));
+    }
 
-        this.timersTable.getSelectionModel().addListSelectionListener(event -> {
-            if (this.timersTable.getSelectedRowCount() > 0) {
-                removeTimer.setEnabled(true);
-            }
-            removeAll.setEnabled(this.timersTable.getRowCount() > 0);
-            removeTimer.setEnabled(this.timersTable.getRowCount() != 0);
-        });
-
-        this.addHierarchyListener((HierarchyEvent e) -> {
-            final Window window = SwingUtilities.getWindowAncestor(TimersTable.this);
-            if (window instanceof JDialog) {
-                ((JDialog) window).setResizable(true);
-            }
-        });
+    public void setTime(final LocalTime time) {
+      final LocalTime value = time == null ? LocalTime.of(0, 0, 0) : time;
+      this.textField.setValue(
+          Date.from(
+              value.atDate(LocalDate.now()).atZone(ZoneId.systemDefault()).toInstant()));
+      this.textField.setCaretPosition(this.textField.getText().length());
     }
 
     @NonNull
-    public List<TimerResource> getTimers() {
-        return new ArrayList<>(((TimersTableModel) this.timersTable.getModel()).timers);
+    public JFormattedTextField getTextField() {
+      return this.textField;
+    }
+  }
+
+  static final class LocalTimeCellEditor extends AbstractCellEditor implements TableCellEditor {
+
+    private final LocalTimeEditor edit = new LocalTimeEditor(LocalTime.of(0, 0, 0));
+
+    public LocalTimeCellEditor() {
+      super();
+      this.edit.getTextField().addActionListener(x -> this.stopCellEditing());
     }
 
-    private static final class LocalTimeEditor extends JPanel {
-
-        private final JFormattedTextField textField;
-        private final TableLookupButton button;
-
-        public LocalTimeEditor(final LocalTime value) {
-            super(new BorderLayout(0, 0));
-            this.textField =
-                new JFormattedTextField(new DateFormatter(new SimpleDateFormat("HH:mm:ss")));
-            this.textField.setBorder(new EmptyBorder(0, 0, 0, 0));
-            this.setTime(value);
-
-            this.button = new TableLookupButton("X");
-
-            this.button.addActionListener(e -> {
-                this.textField.setText("");
-                for (final ActionListener l : textField.getActionListeners()) {
-                    l.actionPerformed(new ActionEvent(textField, 0, "ENTER"));
-                }
-            });
-
-            this.textField.addKeyListener(new KeyAdapter() {
-                private boolean onKey(final int keyCode) {
-                    if (keyCode == KeyEvent.VK_ENTER && isBlank(textField.getText())) {
-                        for (final ActionListener l : textField.getActionListeners()) {
-                            l.actionPerformed(new ActionEvent(textField, 0, "ENTER"));
-                        }
-                        return true;
-                    }
-                    return false;
-                }
-
-                @Override
-                public void keyReleased(KeyEvent e) {
-                    if (onKey(e.getKeyCode())) {
-                        e.consume();
-                    }
-                }
-
-                @Override
-                public void keyPressed(KeyEvent e) {
-                    if (onKey(e.getKeyCode())) {
-                        e.consume();
-                    }
-                }
-
-            });
-
-            this.add(this.textField, BorderLayout.CENTER);
-            this.add(this.button, BorderLayout.EAST);
-
-        }
-
-        @Nullable
-        public LocalTime getTime() {
-            if (isBlank(this.textField.getText())) {
-                return null;
-            }
-            return LocalTime.from(
-                ((Date) this.textField.getValue()).toInstant().atZone(ZoneId.systemDefault()));
-        }
-
-        public void setTime(final LocalTime time) {
-            final LocalTime value = time == null ? LocalTime.of(0, 0, 0) : time;
-            this.textField.setValue(
-                Date.from(
-                    value.atDate(LocalDate.now()).atZone(ZoneId.systemDefault()).toInstant()));
-            this.textField.setCaretPosition(this.textField.getText().length());
-        }
-
-        @NonNull
-        public JFormattedTextField getTextField() {
-            return this.textField;
-        }
+    @Override
+    public boolean stopCellEditing() {
+      if (isBlank(this.edit.getTextField().getText())) {
+        return super.stopCellEditing();
+      }
+      try {
+        this.edit.getTextField().commitEdit();
+        return super.stopCellEditing();
+      } catch (ParseException ex) {
+        // DO NOTHING
+        return false;
+      }
     }
 
-    static final class LocalTimeCellEditor extends AbstractCellEditor implements TableCellEditor {
+    @Override
+    public Object getCellEditorValue() {
+      return this.edit.getTime();
+    }
 
-        private final LocalTimeEditor edit = new LocalTimeEditor(LocalTime.of(0, 0, 0));
+    @Override
+    public Component getTableCellEditorComponent(JTable table, Object value, boolean isSelected,
+                                                 int row, int column) {
+      this.edit.setBackground(table.getBackground());
+      this.edit.setForeground(table.getForeground());
+      this.edit.setFont(table.getFont());
+      this.edit.setTime((LocalTime) value);
+      return this.edit;
+    }
 
-        public LocalTimeCellEditor() {
-            super();
-            this.edit.getTextField().addActionListener(x -> this.stopCellEditing());
-        }
+  }
 
-        @Override
-        public boolean stopCellEditing() {
-            if (isBlank(this.edit.getTextField().getText())) {
-                return super.stopCellEditing();
-            }
-            try {
-                this.edit.getTextField().commitEdit();
-                return super.stopCellEditing();
-            } catch (ParseException ex) {
-                // DO NOTHING
-                return false;
-            }
-        }
+  private static final class TimersTableModel implements TableModel {
 
-        @Override
-        public Object getCellEditorValue() {
-            return this.edit.getTime();
-        }
+    private final List<TableModelListener> listeners = new CopyOnWriteArrayList<>();
 
-        @Override
-        public Component getTableCellEditorComponent(JTable table, Object value, boolean isSelected,
-                                                     int row, int column) {
-            this.edit.setBackground(table.getBackground());
-            this.edit.setForeground(table.getForeground());
-            this.edit.setFont(table.getFont());
-            this.edit.setTime((LocalTime) value);
-            return this.edit;
-        }
+    private final List<TimerResource> timers = new ArrayList<>();
+
+    public TimersTableModel(final List<TimerResource> timers) {
+      this.timers.addAll(timers);
+      Collections.sort(this.timers);
+    }
+
+    @Override
+    public void addTableModelListener(TableModelListener listener) {
+      this.listeners.add(listener);
+    }
+
+    @Override
+    public void removeTableModelListener(TableModelListener listener) {
+      this.listeners.remove(listener);
+    }
+
+    @Override
+    public int getRowCount() {
+      return this.timers.size();
+    }
+
+    @Override
+    public int getColumnCount() {
+      return 6;
+    }
+
+    @Override
+    public String getColumnName(final int column) {
+      return switch (column) {
+        case 0 -> "Enabled";
+        case 1 -> "Name";
+        case 2 -> "Start time";
+        case 3 -> "Stop time";
+        case 4 -> "File";
+        case 5 -> "Replay";
+        default -> throw new Error("Unexpected column: " + column);
+      };
+    }
+
+    @Override
+    public Class<?> getColumnClass(final int column) {
+      return switch (column) {
+        case 0, 5 -> Boolean.class;
+        case 1 -> String.class;
+        case 2, 3 -> LocalTime.class;
+        case 4 -> File.class;
+        default -> throw new Error("Unexpected column: " + column);
+      };
+    }
+
+    @Override
+    public boolean isCellEditable(int row, int col) {
+      return true;
+    }
+
+    @Override
+    public Object getValueAt(int row, int col) {
+      final TimerResource timer = this.timers.get(row);
+      return switch (col) {
+        case 0 -> timer.isEnabled();
+        case 1 -> timer.getName();
+        case 2 -> timer.getFrom();
+        case 3 -> timer.getTo();
+        case 4 -> timer.getResourcePath();
+        case 5 -> timer.isReplay();
+        default -> throw new Error("Unexpected column: " + col);
+      };
+    }
+
+    @Override
+    public void setValueAt(Object value, int row, int col) {
+      final TimerResource timer = this.timers.get(row);
+      switch (col) {
+        case 0:
+          timer.setEnabled((Boolean) value);
+          break;
+        case 1:
+          timer.setName((String) value);
+          break;
+        case 2:
+          timer.setFrom((LocalTime) value);
+          break;
+        case 3:
+          timer.setTo((LocalTime) value);
+          break;
+        case 4:
+          timer.setResourcePath((File) value);
+          break;
+        case 5:
+          timer.setReplay((Boolean) value);
+          break;
+        default:
+          throw new Error("Unexpected column: " + col);
+      }
+    }
+
+    private void addTimer(@NonNull final TimerResource timer) {
+      this.timers.add(timer);
+      this.listeners.forEach(x -> x.tableChanged(new TableModelEvent(this)));
+    }
+
+    private void removeIndexes(@NonNull final int[] indexes) {
+      for (int index : indexes) {
+        this.timers.set(index, null);
+      }
+      this.timers.removeIf(Objects::isNull);
+      this.listeners.forEach(x -> x.tableChanged(new TableModelEvent(this)));
+    }
+
+    private void clear() {
+      this.timers.clear();
+      this.listeners.forEach(x -> x.tableChanged(new TableModelEvent(this)));
 
     }
 
-    private static final class TimersTableModel implements TableModel {
-
-        private final List<TableModelListener> listeners = new CopyOnWriteArrayList<>();
-
-        private final List<TimerResource> timers = new ArrayList<>();
-
-        public TimersTableModel(final List<TimerResource> timers) {
-            this.timers.addAll(timers);
-            Collections.sort(this.timers);
-        }
-
-        @Override
-        public void addTableModelListener(TableModelListener listener) {
-            this.listeners.add(listener);
-        }
-
-        @Override
-        public void removeTableModelListener(TableModelListener listener) {
-            this.listeners.remove(listener);
-        }
-
-        @Override
-        public int getRowCount() {
-            return this.timers.size();
-        }
-
-        @Override
-        public int getColumnCount() {
-            return 6;
-        }
-
-        @Override
-        public String getColumnName(final int column) {
-            return switch (column) {
-                case 0 -> "Enabled";
-                case 1 -> "Name";
-                case 2 -> "Start time";
-                case 3 -> "Stop time";
-                case 4 -> "File";
-                case 5 -> "Replay";
-                default -> throw new Error("Unexpected column: " + column);
-            };
-        }
-
-        @Override
-        public Class<?> getColumnClass(final int column) {
-            return switch (column) {
-                case 0, 5 -> Boolean.class;
-                case 1 -> String.class;
-                case 2, 3 -> LocalTime.class;
-                case 4 -> File.class;
-                default -> throw new Error("Unexpected column: " + column);
-            };
-        }
-
-        @Override
-        public boolean isCellEditable(int row, int col) {
-            return true;
-        }
-
-        @Override
-        public Object getValueAt(int row, int col) {
-            final TimerResource timer = this.timers.get(row);
-            return switch (col) {
-                case 0 -> timer.isEnabled();
-                case 1 -> timer.getName();
-                case 2 -> timer.getFrom();
-                case 3 -> timer.getTo();
-                case 4 -> timer.getResourcePath();
-                case 5 -> timer.isReplay();
-                default -> throw new Error("Unexpected column: " + col);
-            };
-        }
-
-        @Override
-        public void setValueAt(Object value, int row, int col) {
-            final TimerResource timer = this.timers.get(row);
-            switch (col) {
-                case 0:
-                    timer.setEnabled((Boolean) value);
-                    break;
-                case 1:
-                    timer.setName((String) value);
-                    break;
-                case 2:
-                    timer.setFrom((LocalTime) value);
-                    break;
-                case 3:
-                    timer.setTo((LocalTime) value);
-                    break;
-                case 4:
-                    timer.setResourcePath((File) value);
-                    break;
-                case 5:
-                    timer.setReplay((Boolean) value);
-                    break;
-                default:
-                    throw new Error("Unexpected column: " + col);
-            }
-        }
-
-        private void addTimer(@NonNull final TimerResource timer) {
-            this.timers.add(timer);
-            this.listeners.forEach(x -> x.tableChanged(new TableModelEvent(this)));
-        }
-
-        private void removeIndexes(@NonNull final int[] indexes) {
-            for (int index : indexes) {
-                this.timers.set(index, null);
-            }
-            this.timers.removeIf(Objects::isNull);
-            this.listeners.forEach(x -> x.tableChanged(new TableModelEvent(this)));
-        }
-
-        private void clear() {
-            this.timers.clear();
-            this.listeners.forEach(x -> x.tableChanged(new TableModelEvent(this)));
-
-        }
-
-        private void disableAll() {
-            this.timers.forEach(x -> x.setEnabled(false));
-            this.listeners.forEach(x -> x.tableChanged(new TableModelEvent(this)));
-        }
-
-        private void enableAll() {
-            this.timers.forEach(x -> x.setEnabled(true));
-            this.listeners.forEach(x -> x.tableChanged(new TableModelEvent(this)));
-        }
+    private void disableAll() {
+      this.timers.forEach(x -> x.setEnabled(false));
+      this.listeners.forEach(x -> x.tableChanged(new TableModelEvent(this)));
     }
 
-    private static final class FilePathCellRenderer extends DefaultTableCellRenderer {
+    private void enableAll() {
+      this.timers.forEach(x -> x.setEnabled(true));
+      this.listeners.forEach(x -> x.tableChanged(new TableModelEvent(this)));
+    }
+  }
 
-        public FilePathCellRenderer() {
-            super();
-        }
+  private static final class FilePathCellRenderer extends DefaultTableCellRenderer {
 
-        @Override
-        public Component getTableCellRendererComponent(JTable table, Object value,
-                                                       boolean isSelected,
-                                                       boolean hasFocus, int row, int column) {
-            final String text;
-            final boolean problem;
-            if (value == null) {
-                text = "";
-                problem = true;
-            } else {
-                final File theFile = (File) value;
-                text = theFile.getName();
-                problem = !theFile.isFile();
-            }
-            return super.getTableCellRendererComponent(table, text, isSelected, hasFocus, row,
-                column);
-        }
+    public FilePathCellRenderer() {
+      super();
     }
 
-    private static final class LocalTimeCellRenderer extends DefaultTableCellRenderer {
-
-        public LocalTimeCellRenderer() {
-            super();
-        }
-
-        @NonNull
-        @Override
-        public Component getTableCellRendererComponent(
-            JTable table,
-            Object value,
-            boolean isSelected,
-            boolean hasFocus,
-            int row,
-            int column
-        ) {
-            final String text;
-            if (value == null) {
-                text = "";
-            } else {
-                text = ((LocalTime) value).format(HHMMSS_FORMATTER);
-            }
-            return super.getTableCellRendererComponent(table, text, isSelected, hasFocus, row,
-                column);
-        }
+    @Override
+    public Component getTableCellRendererComponent(JTable table, Object value,
+                                                   boolean isSelected,
+                                                   boolean hasFocus, int row, int column) {
+      final String text;
+      final boolean problem;
+      if (value == null) {
+        text = "";
+        problem = true;
+      } else {
+        final File theFile = (File) value;
+        text = theFile.getName();
+        problem = !theFile.isFile();
+      }
+      return super.getTableCellRendererComponent(table, text, isSelected, hasFocus, row,
+          column);
     }
+  }
+
+  private static final class LocalTimeCellRenderer extends DefaultTableCellRenderer {
+
+    public LocalTimeCellRenderer() {
+      super();
+    }
+
+    @NonNull
+    @Override
+    public Component getTableCellRendererComponent(
+        JTable table,
+        Object value,
+        boolean isSelected,
+        boolean hasFocus,
+        int row,
+        int column
+    ) {
+      final String text;
+      if (value == null) {
+        text = "";
+      } else {
+        text = ((LocalTime) value).format(HHMMSS_FORMATTER);
+      }
+      return super.getTableCellRendererComponent(table, text, isSelected, hasFocus, row,
+          column);
+    }
+  }
 
 }

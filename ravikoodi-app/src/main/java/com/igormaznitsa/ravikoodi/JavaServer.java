@@ -28,24 +28,6 @@ public final class JavaServer {
   private final HttpServer server;
   private final ExecutorService executor = boundedRequestExecutor();
 
-  private static ExecutorService boundedRequestExecutor() {
-    final ThreadPoolExecutor executor = new ThreadPoolExecutor(
-        REQUEST_THREADS,
-        REQUEST_THREADS,
-        30L,
-        TimeUnit.SECONDS,
-        new ArrayBlockingQueue<>(REQUEST_THREADS),
-        runnable -> {
-          final Thread thread =
-              new Thread(runnable, JavaServer.class.getSimpleName() + "-" + System.nanoTime());
-          thread.setDaemon(true);
-          return thread;
-        },
-        new ThreadPoolExecutor.CallerRunsPolicy());
-    executor.allowCoreThreadTimeOut(true);
-    return executor;
-  }
-
   public JavaServer(
       final String host,
       final int port,
@@ -62,6 +44,24 @@ public final class JavaServer {
     }
     this.server.setExecutor(this.executor);
     this.server.createContext("/", rootHandler);
+  }
+
+  private static ExecutorService boundedRequestExecutor() {
+    final ThreadPoolExecutor executor = new ThreadPoolExecutor(
+        REQUEST_THREADS,
+        REQUEST_THREADS,
+        30L,
+        TimeUnit.SECONDS,
+        new ArrayBlockingQueue<>(REQUEST_THREADS),
+        runnable -> {
+          final Thread thread =
+              new Thread(runnable, JavaServer.class.getSimpleName() + "-" + System.nanoTime());
+          thread.setDaemon(true);
+          return thread;
+        },
+        new ThreadPoolExecutor.CallerRunsPolicy());
+    executor.allowCoreThreadTimeOut(true);
+    return executor;
   }
 
   private static SSLContext createSslContext() throws IOException {

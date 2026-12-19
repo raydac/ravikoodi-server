@@ -13,10 +13,12 @@
  * See the License for the specific language governing permissions and
  * limitations under the License.
  */
+
 package com.igormaznitsa.ravikoodi;
 
+import static org.junit.Assert.assertEquals;
+
 import org.junit.Test;
-import static org.junit.Assert.*;
 
 public class UtilsTest {
 
@@ -24,7 +26,7 @@ public class UtilsTest {
   public void testCalculateNextKodiSpeedValue() {
     assertEquals(1, Utils.calculateNextKodiSpeedValue(0, true));
     assertEquals(-1, Utils.calculateNextKodiSpeedValue(0, false));
-    
+
     assertEquals(1, Utils.calculateNextKodiSpeedValue(0, true));
     assertEquals(2, Utils.calculateNextKodiSpeedValue(1, true));
     assertEquals(4, Utils.calculateNextKodiSpeedValue(2, true));
@@ -43,5 +45,5 @@ public class UtilsTest {
     assertEquals(-8, Utils.calculateNextKodiSpeedValue(-16, true));
     assertEquals(-32, Utils.calculateNextKodiSpeedValue(-16, false));
   }
-  
+
 }

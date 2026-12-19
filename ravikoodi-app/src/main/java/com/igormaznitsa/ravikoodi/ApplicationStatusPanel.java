@@ -301,11 +301,6 @@ public class ApplicationStatusPanel extends javax.swing.JPanel {
     });
   }
 
-  @FunctionalInterface
-  private interface KodiCall {
-    void accept(KodiService service) throws Throwable;
-  }
-
   @SuppressWarnings("unchecked")
   private void initComponents() {
     java.awt.GridBagConstraints gridBagConstraints;
@@ -596,5 +591,10 @@ public class ApplicationStatusPanel extends javax.swing.JPanel {
 
   private void buttonZoomOutActionPerformed(java.awt.event.ActionEvent evt) {
     this.sendInputExecuteAction(ExecuteAction.ZOOMOUT);
+  }
+
+  @FunctionalInterface
+  private interface KodiCall {
+    void accept(KodiService service) throws Throwable;
   }
 }

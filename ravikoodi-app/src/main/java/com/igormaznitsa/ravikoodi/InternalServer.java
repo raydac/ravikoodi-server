@@ -411,9 +411,6 @@ public class InternalServer {
     return this.fileRegistry.restoreRecord(removedRecord);
   }
 
-  record PublishedFileRoute(boolean staticResource, String uid) {
-  }
-
   @NonNull
   public String getHost() {
     String result = "";
@@ -487,5 +484,8 @@ public class InternalServer {
     }
 
     void onScreencastEnded(@NonNull InternalServer source);
+  }
+
+  record PublishedFileRoute(boolean staticResource, String uid) {
   }
 }

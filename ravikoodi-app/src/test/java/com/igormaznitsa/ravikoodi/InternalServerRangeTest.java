@@ -115,6 +115,58 @@ public class InternalServerRangeTest {
     }
   }
 
+  private static void writeRangeRequest(final OutputStream out, final int port,
+                                        final String range) throws IOException {
+    final String request = """
+        GET /vfile/clip/clip.mp4 HTTP/1.1\r
+        Host: 127.0.0.1:%d\r
+        Range: %s\r
+        Connection: keep-alive\r
+        \r
+        """.formatted(port, range);
+    out.write(request.getBytes(UTF_8));
+    out.flush();
+  }
+
+  private static Received readHttpBody(final InputStream in) throws IOException {
+    final String status = readLine(in);
+    int contentLength = -1;
+    String line = readLine(in);
+    while (!line.isEmpty()) {
+      if (line.regionMatches(true, 0, "content-length:", 0, "content-length:".length())) {
+        contentLength = Integer.parseInt(line.substring(line.indexOf(':') + 1).strip());
+      }
+      line = readLine(in);
+    }
+    if (contentLength < 0) {
+      throw new IOException("response has no content length: " + status);
+    }
+    final byte[] body = in.readNBytes(contentLength);
+    if (body.length != contentLength) {
+      throw new IOException("short body for " + status);
+    }
+    return new Received(status, body);
+  }
+
+  private static String readLine(final InputStream in) throws IOException {
+    final StringBuilder line = new StringBuilder();
+    int previous = -1;
+    while (true) {
+      final int next = in.read();
+      if (next < 0) {
+        break;
+      }
+      if (previous == '\r' && next == '\n') {
+        break;
+      }
+      if (next != '\r') {
+        line.append((char) next);
+      }
+      previous = next;
+    }
+    return line.toString();
+  }
+
   @Test
   public void testFullGet() throws Exception {
     final byte[] payload = payload(100);
@@ -257,58 +309,6 @@ public class InternalServerRangeTest {
     final Response response = request("GET", null);
 
     assertEquals(404, response.status);
-  }
-
-  private static void writeRangeRequest(final OutputStream out, final int port,
-                                        final String range) throws IOException {
-    final String request = """
-        GET /vfile/clip/clip.mp4 HTTP/1.1\r
-        Host: 127.0.0.1:%d\r
-        Range: %s\r
-        Connection: keep-alive\r
-        \r
-        """.formatted(port, range);
-    out.write(request.getBytes(UTF_8));
-    out.flush();
-  }
-
-  private static Received readHttpBody(final InputStream in) throws IOException {
-    final String status = readLine(in);
-    int contentLength = -1;
-    String line = readLine(in);
-    while (!line.isEmpty()) {
-      if (line.regionMatches(true, 0, "content-length:", 0, "content-length:".length())) {
-        contentLength = Integer.parseInt(line.substring(line.indexOf(':') + 1).strip());
-      }
-      line = readLine(in);
-    }
-    if (contentLength < 0) {
-      throw new IOException("response has no content length: " + status);
-    }
-    final byte[] body = in.readNBytes(contentLength);
-    if (body.length != contentLength) {
-      throw new IOException("short body for " + status);
-    }
-    return new Received(status, body);
-  }
-
-  private static String readLine(final InputStream in) throws IOException {
-    final StringBuilder line = new StringBuilder();
-    int previous = -1;
-    while (true) {
-      final int next = in.read();
-      if (next < 0) {
-        break;
-      }
-      if (previous == '\r' && next == '\n') {
-        break;
-      }
-      if (next != '\r') {
-        line.append((char) next);
-      }
-      previous = next;
-    }
-    return line.toString();
   }
 
   @Test

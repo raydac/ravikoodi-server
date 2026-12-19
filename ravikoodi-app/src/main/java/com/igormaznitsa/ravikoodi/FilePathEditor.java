@@ -30,42 +30,42 @@ import org.jspecify.annotations.Nullable;
 
 public class FilePathEditor extends JPanel {
 
-    final JTextField text;
-    private final TableLookupButton button;
+  final JTextField text;
+  private final TableLookupButton button;
 
-    public FilePathEditor(@NonNull final TableCellEditor editor,
-                          @Nullable final AtomicReference<File> dir) {
-        super(new BorderLayout(0, 0));
-        this.text = new JTextField();
-        this.text.setBorder(new EmptyBorder(0, 0, 0, 0));
-        this.text.setColumns(1);
-        this.add(this.text, BorderLayout.CENTER);
-        this.button = new TableLookupButton("...");
-        this.button.addActionListener(e -> {
-            final JFileChooser chooser = new JFileChooser(dir.get());
-            chooser.setAcceptAllFileFilterUsed(true);
-            chooser.setDialogTitle("Select media resource");
-            chooser.setMultiSelectionEnabled(false);
-            chooser.setFileSelectionMode(JFileChooser.FILES_ONLY);
-            if (chooser.showOpenDialog(SwingUtilities.getWindowAncestor(this)) ==
-                JFileChooser.APPROVE_OPTION) {
-                final File file = chooser.getSelectedFile();
-                dir.set(file.getParentFile());
-                this.text.setText(file.getAbsolutePath());
-                editor.stopCellEditing();
-            }
-        });
-        this.add(this.button, BorderLayout.EAST);
-        this.setBorder(new EmptyBorder(0, 0, 0, 0));
-    }
+  public FilePathEditor(@NonNull final TableCellEditor editor,
+                        @Nullable final AtomicReference<File> dir) {
+    super(new BorderLayout(0, 0));
+    this.text = new JTextField();
+    this.text.setBorder(new EmptyBorder(0, 0, 0, 0));
+    this.text.setColumns(1);
+    this.add(this.text, BorderLayout.CENTER);
+    this.button = new TableLookupButton("...");
+    this.button.addActionListener(e -> {
+      final JFileChooser chooser = new JFileChooser(dir.get());
+      chooser.setAcceptAllFileFilterUsed(true);
+      chooser.setDialogTitle("Select media resource");
+      chooser.setMultiSelectionEnabled(false);
+      chooser.setFileSelectionMode(JFileChooser.FILES_ONLY);
+      if (chooser.showOpenDialog(SwingUtilities.getWindowAncestor(this)) ==
+          JFileChooser.APPROVE_OPTION) {
+        final File file = chooser.getSelectedFile();
+        dir.set(file.getParentFile());
+        this.text.setText(file.getAbsolutePath());
+        editor.stopCellEditing();
+      }
+    });
+    this.add(this.button, BorderLayout.EAST);
+    this.setBorder(new EmptyBorder(0, 0, 0, 0));
+  }
 
-    public File getPath() {
-        return Utils.isBlank(this.text.getText()) ? null : new File(this.text.getText());
-    }
+  public File getPath() {
+    return Utils.isBlank(this.text.getText()) ? null : new File(this.text.getText());
+  }
 
-    public void setPath(final File value) {
-        this.text.setText(value == null ? "" : value.getAbsolutePath());
-    }
+  public void setPath(final File value) {
+    this.text.setText(value == null ? "" : value.getAbsolutePath());
+  }
 
 
 }

@@ -33,67 +33,67 @@ import org.springframework.stereotype.Component;
 @Component
 public class StaticFileRegistry {
 
-    private static final Logger LOGGER = LoggerFactory.getLogger(StaticFileRegistry.class);
-    private final Map<String, UploadFileRecord> records = new ConcurrentHashMap<>();
-    @Autowired
-    private MimeTypes mimeTypes;
-    @Autowired
-    private ApplicationPreferences applicationPreferences;
+  private static final Logger LOGGER = LoggerFactory.getLogger(StaticFileRegistry.class);
+  private final Map<String, UploadFileRecord> records = new ConcurrentHashMap<>();
+  @Autowired
+  private MimeTypes mimeTypes;
+  @Autowired
+  private ApplicationPreferences applicationPreferences;
 
-    public StaticFileRegistry() {
+  public StaticFileRegistry() {
 
-    }
+  }
 
-    @PostConstruct
-    public void onPostConstruct() {
-        this.refresh();
-    }
+  @PostConstruct
+  public void onPostConstruct() {
+    this.refresh();
+  }
 
-    public Optional<UploadFileRecord> findFile(@NonNull final String uid) {
-        return Optional.ofNullable(this.records.get(uid));
-    }
+  public Optional<UploadFileRecord> findFile(@NonNull final String uid) {
+    return Optional.ofNullable(this.records.get(uid));
+  }
 
-    public UploadFileRecord registerFile(@NonNull final String uid, @NonNull final Path file,
-                                         @Nullable final byte[] data) {
-        LOGGER.info("Registering file {} as static resource: {}", file, uid);
-        final UploadFileRecord newRecord =
-            new UploadFileRecord(uid, file, this.mimeTypes.findMimeTypeForFile(file), data);
-        this.records.put(uid, newRecord);
-        return newRecord;
-    }
+  public UploadFileRecord registerFile(@NonNull final String uid, @NonNull final Path file,
+                                       @Nullable final byte[] data) {
+    LOGGER.info("Registering file {} as static resource: {}", file, uid);
+    final UploadFileRecord newRecord =
+        new UploadFileRecord(uid, file, this.mimeTypes.findMimeTypeForFile(file), data);
+    this.records.put(uid, newRecord);
+    return newRecord;
+  }
 
-    public void unregisterFile(final String uid, final boolean totally) {
-        LOGGER.info("Unregistering file {}, totally={}", uid, totally);
-        this.records.remove(uid);
-    }
+  public void unregisterFile(final String uid, final boolean totally) {
+    LOGGER.info("Unregistering file {}, totally={}", uid, totally);
+    this.records.remove(uid);
+  }
 
-    public void clear() {
-        this.records.clear();
-    }
+  public void clear() {
+    this.records.clear();
+  }
 
-    public synchronized void refresh() {
-        LOGGER.info("Refreshing static resources");
-        this.records.clear();
-        this.applicationPreferences.getStaticResources()
-            .stream()
-            .filter(StaticResource::isEnabled)
-            .forEach(r -> {
-                final File resourceFile = r.getResourcePath();
-                if (resourceFile == null) {
-                    return;
-                }
-                try {
-                    final Path path = resourceFile.toPath();
-                    final UploadFileRecord record =
-                        new UploadFileRecord(r.getId(), path,
-                            this.mimeTypes.findMimeTypeForFile(path),
-                            null);
-                    this.records.put(r.getId(), record);
-                    LOGGER.info("Registered static resource {}: {}", r.getId(), record);
-                } catch (Exception ex) {
-                    LOGGER.error("Error during registration static resource: {}", r, ex);
-                }
+  public synchronized void refresh() {
+    LOGGER.info("Refreshing static resources");
+    this.records.clear();
+    this.applicationPreferences.getStaticResources()
+        .stream()
+        .filter(StaticResource::isEnabled)
+        .forEach(r -> {
+          final File resourceFile = r.getResourcePath();
+          if (resourceFile == null) {
+            return;
+          }
+          try {
+            final Path path = resourceFile.toPath();
+            final UploadFileRecord record =
+                new UploadFileRecord(r.getId(), path,
+                    this.mimeTypes.findMimeTypeForFile(path),
+                    null);
+            this.records.put(r.getId(), record);
+            LOGGER.info("Registered static resource {}: {}", r.getId(), record);
+          } catch (Exception ex) {
+            LOGGER.error("Error during registration static resource: {}", r, ex);
+          }
         });
-    }
+  }
 
 }

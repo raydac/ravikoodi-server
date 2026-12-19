@@ -305,11 +305,6 @@ public final class YoutubeMux {
       }
     }
 
-    Optional<Path> execute(final List<String> args, final Path output) throws IOException {
-      return this.execute(args, output, status -> {
-      });
-    }
-
     private static Throwable failure(final Throwable video, final Throwable audio) {
       if (video != null && !causedByStop(video)) {
         return video;
@@ -338,6 +333,11 @@ public final class YoutubeMux {
       }
 
       return false;
+    }
+
+    Optional<Path> execute(final List<String> args, final Path output) throws IOException {
+      return this.execute(args, output, status -> {
+      });
     }
 
     public void cancel() {
