@@ -6,7 +6,7 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 import lombok.EqualsAndHashCode;
 
 @EqualsAndHashCode(callSuper = true)
-public class PlayerSubtitleReq extends PlayerIdReq {
+public final class PlayerSubtitleReq extends PlayerIdReq {
   private static final String SUBTITLE_ON = "on";
   private static final String SUBTITLE_OFF = "off";
 
