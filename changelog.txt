@@ -1,4 +1,5 @@
 # __1.3.1 (SNAPSHOT)__
+  - Decode Youtube URL lets you choose a video with sound, a silent video, a joined pair, or an audio track, then save that stream as a local file
   - turning subtitles off in the player panel hides them in Kodi and disables the subtitle list until they are turned on again
   - reboot and shutdown are sent only when Kodi grants this connection system power control; otherwise the user is warned
   - playback seeking and parallel range requests to the built-in media server are less likely to fail under load

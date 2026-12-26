@@ -5,6 +5,7 @@ import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
+import com.github.kiulian.downloader.model.videos.formats.Format;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
@@ -85,5 +86,36 @@ public class YoutubeMuxTest {
     assertTrue(message.contains("not allowed"));
     assertTrue(message.contains("https://ffmpeg.org/download.html"));
     assertTrue(message.contains(command.toString()));
+  }
+
+  @Test
+  public void savedFileNameUsesTheTitleQualityAndContainer() {
+    final Format video = Format.builder(18, "https://example.test/18")
+        .mimeType("video/mp4; codecs=\"avc1.42001E, mp4a.40.2\"")
+        .qualityLabel("360p")
+        .height(360)
+        .build();
+
+    assertEquals("Clip 360p.mp4", YoutubeMux.savedFileName("Clip", video, false));
+    assertEquals("Clip 360p.mkv", YoutubeMux.savedFileName("Clip", video, true));
+    assertEquals("a_b_c 360p.mp4", YoutubeMux.savedFileName("a/b:c", video, false));
+
+    final Format audio = Format.builder(140, "https://example.test/140")
+        .mimeType("audio/mp4; codecs=\"mp4a.40.2\"")
+        .audioChannels(2)
+        .build();
+    assertEquals("Clip audio.m4a", YoutubeMux.savedFileName("Clip", audio, false));
+  }
+
+  @Test
+  public void withExtensionKeepsAMatchingSuffix() {
+    final Path named = Path.of("folder", "Clip 360p.mp4");
+    final Path bare = Path.of("folder", "Clip 360p");
+
+    assertEquals(named, YoutubeMux.withExtension(named, "mp4"));
+    assertEquals(
+        Path.of("folder", "Clip 360p.MP4"),
+        YoutubeMux.withExtension(Path.of("folder", "Clip 360p.MP4"), "mp4"));
+    assertEquals(Path.of("folder", "Clip 360p.mp4"), YoutubeMux.withExtension(bare, "mp4"));
   }
 }

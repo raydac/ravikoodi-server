@@ -54,17 +54,43 @@ public final class YoutubeFormatDialog {
         || !YoutubeVariants.separate(provided, required).isEmpty();
   }
 
+  public static boolean availableToSave(final List<Format> formats, final YtVideoType required) {
+    final List<Format> provided = formats == null ? List.of() : formats;
+
+    return !YoutubeVariants.savable(provided, required).isEmpty()
+        || !YoutubeVariants.separate(provided, required).isEmpty();
+  }
+
   public static Optional<Choice> choose(
       final Window owner,
       final List<Format> formats,
       final YtQuality quality,
       final YtVideoType required) {
+    return choose(owner, formats, quality, required, false);
+  }
+
+  public static Optional<Choice> chooseToSave(
+      final Window owner,
+      final List<Format> formats,
+      final YtQuality quality,
+      final YtVideoType required) {
+    return choose(owner, formats, quality, required, true);
+  }
+
+  private static Optional<Choice> choose(
+      final Window owner,
+      final List<Format> formats,
+      final YtQuality quality,
+      final YtVideoType required,
+      final boolean saving) {
     requireNonNull(owner, "owner");
     requireNonNull(quality, "quality");
     requireNonNull(required, "required");
 
     final List<Format> provided = formats == null ? List.of() : formats;
-    final List<Choice> ready = YoutubeVariants.withSound(provided, required);
+    final List<Choice> ready = saving
+        ? YoutubeVariants.savable(provided, required)
+        : YoutubeVariants.withSound(provided, required);
     final List<Choice> separate = YoutubeVariants.separate(provided, required);
     if (ready.isEmpty() && separate.isEmpty()) {
       return Optional.empty();
@@ -73,11 +99,11 @@ public final class YoutubeFormatDialog {
       return Optional.of(ready.get(0));
     }
 
-    final Chooser chooser = new Chooser(ready, separate, quality, required);
+    final Chooser chooser = new Chooser(ready, separate, quality, required, saving);
     final int answer = JOptionPane.showConfirmDialog(
         owner,
         chooser,
-        "Choose a YouTube video",
+        saving ? "Choose a YouTube stream to save" : "Choose a YouTube video",
         JOptionPane.OK_CANCEL_OPTION,
         JOptionPane.PLAIN_MESSAGE);
     if (answer != JOptionPane.OK_OPTION) {
@@ -129,20 +155,26 @@ public final class YoutubeFormatDialog {
     private final JList<Choice> rows = new JList<>();
     private final JScrollPane scroll = new JScrollPane();
     private final JCheckBox join = new JCheckBox("Download and join a separate soundtrack");
-    private final JLabel hint =
-        new JLabel("Picture-only videos are downloaded into the video folder and then merged.");
-    private final JLabel empty = new JLabel("No video includes a soundtrack.");
+    private final JLabel hint;
+    private final JLabel empty;
 
     private Chooser(
         final List<Choice> ready,
         final List<Choice> separate,
         final YtQuality quality,
-        final YtVideoType required) {
+        final YtVideoType required,
+        final boolean saving) {
       super(new BorderLayout(0, 10));
       this.ready = List.copyOf(ready);
       this.separate = List.copyOf(separate);
       this.quality = quality;
       this.required = required;
+      this.hint = new JLabel(saving
+          ? "Joined pairs are downloaded and then merged into the saved file."
+          : "Picture-only videos are downloaded into the video folder and then merged.");
+      this.empty = new JLabel(saving
+          ? "No video or audio streams."
+          : "No video includes a soundtrack.");
       this.rows.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
       this.rows.setFixedCellHeight(48);
       this.rows.setVisibleRowCount(6);
@@ -155,7 +187,9 @@ public final class YoutubeFormatDialog {
       this.empty.setHorizontalAlignment(SwingConstants.CENTER);
       this.empty.setPreferredSize(new Dimension(480, 120));
 
-      final JLabel intro = new JLabel("Select a version to open.");
+      final JLabel intro = new JLabel(saving
+          ? "Select a video or audio stream to save."
+          : "Select a version to open.");
       final Dimension introSize = intro.getPreferredSize();
       intro.setPreferredSize(new Dimension(Math.max(480, introSize.width), introSize.height));
       this.add(intro, BorderLayout.NORTH);
@@ -227,7 +261,7 @@ public final class YoutubeFormatDialog {
       final Color secondary = isSelected
           ? list.getSelectionForeground()
           : mixed(list.getForeground(), list.getBackground());
-      final String extra = choice.audio().isPresent() ? " · download and join" : "";
+      final String extra = choice.joined() ? " · download and join" : "";
       label.setText("<html><b>" + escape(choice.pictureLine()) + "</b><br><span style='color: "
           + hex(secondary) + "'>" + escape(choice.soundtrackLine()) + extra + "</span></html>");
       label.setBorder(BorderFactory.createEmptyBorder(6, 10, 6, 10));

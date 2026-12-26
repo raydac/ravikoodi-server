@@ -29,8 +29,10 @@ import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStreamReader;
 import java.io.InterruptedIOException;
+import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
@@ -188,19 +190,62 @@ public final class YoutubeMux {
   }
 
   private static String partName(final String videoId, final String role, final Format format) {
-    final String extension = format.extension() == null || format.extension().value().isBlank()
-        ? "bin"
-        : format.extension().value().toLowerCase(Locale.ROOT);
-
-    return ".ravikoodi-" + videoId + "-" + role + "-" + format.itag() + "." + extension;
+    return ".ravikoodi-" + videoId + "-" + role + "-" + format.itag() + "." + extensionOf(format);
   }
 
   private static String movieName(final String title, final Format video) {
-    final String quality = video.qualityLabel() != null && !video.qualityLabel().isBlank()
-        ? video.qualityLabel()
-        : (video.height() > 0 ? video.height() + "p" : "video");
+    return savedFileName(title, video, true);
+  }
 
-    return title + " " + quality + ".mkv";
+  public static String savedFileName(
+      final String title,
+      final Format video,
+      final boolean joined) {
+    requireNonNull(video, "video");
+    final String quality;
+    if (!video.hasVideo()) {
+      quality = "audio";
+    } else if (video.qualityLabel() != null && !video.qualityLabel().isBlank()) {
+      quality = video.qualityLabel();
+    } else {
+      quality = video.height() > 0 ? video.height() + "p" : "video";
+    }
+    final String stem = (title == null ? "" : title) + " " + quality;
+
+    return FileNames.safe(stem) + "." + (joined ? "mkv" : extensionOf(video));
+  }
+
+  public static String extensionOf(final Format format) {
+    requireNonNull(format, "format");
+    if (format.extension() == null || format.extension().value().isBlank()) {
+      return "bin";
+    }
+
+    return format.extension().value().toLowerCase(Locale.ROOT);
+  }
+
+  public static Path withExtension(final Path file, final String extension) {
+    requireNonNull(file, "file");
+    requireNonNull(extension, "extension");
+    final Path name = file.getFileName();
+    if (name == null) {
+      return file;
+    }
+    final String current = name.toString();
+    if (current.toLowerCase(Locale.ROOT).endsWith("." + extension.toLowerCase(Locale.ROOT))) {
+      return file;
+    }
+
+    return file.resolveSibling(current + "." + extension);
+  }
+
+  private static Path replaceFile(final Path source, final Path target) throws IOException {
+    try {
+      return Files.move(
+          source, target, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+    } catch (AtomicMoveNotSupportedException ex) {
+      return Files.move(source, target, StandardCopyOption.REPLACE_EXISTING);
+    }
   }
 
   private static String sizeText(final DownloadProgress progress) {
@@ -429,11 +474,114 @@ public final class YoutubeMux {
       }
 
       Files.createDirectories(folder);
+      final Path output = freePath(folder, movieName(title, video));
+
+      return this.joinInto(
+          loader, ffmpeg, folder, output, false, videoId, video, audio, progress);
+    }
+
+    public Optional<Path> saveJoined(
+        final YoutubeDownloader loader,
+        final String ffmpeg,
+        final Path output,
+        final String videoId,
+        final String title,
+        final Format video,
+        final Format audio,
+        final Consumer<Status> progress) throws IOException {
+      requireNonNull(loader, "loader");
+      requireNonNull(ffmpeg, "ffmpeg");
+      requireNonNull(output, "output");
+      requireNonNull(videoId, "videoId");
+      requireNonNull(title, "title");
+      requireNonNull(video, "video");
+      requireNonNull(audio, "audio");
+      requireNonNull(progress, "progress");
+
+      this.worker.set(Thread.currentThread());
+      if (this.cancelled.get()) {
+        return Optional.empty();
+      }
+
+      final Path target = output.toAbsolutePath().normalize();
+      final Path folder = target.getParent();
+      if (folder == null) {
+        throw new IOException("Can't save the YouTube video without a folder");
+      }
+      Files.createDirectories(folder);
+      LOGGER.info("Saving joined YouTube video '{}' as {}", title, target);
+
+      return this.joinInto(
+          loader, ffmpeg, folder, target, true, videoId, video, audio, progress);
+    }
+
+    public Optional<Path> saveFile(
+        final YoutubeDownloader loader,
+        final Format format,
+        final Path output,
+        final boolean overwrite,
+        final Consumer<Status> progress) throws IOException {
+      requireNonNull(loader, "loader");
+      requireNonNull(format, "format");
+      requireNonNull(output, "output");
+      requireNonNull(progress, "progress");
+
+      this.worker.set(Thread.currentThread());
+      if (this.cancelled.get()) {
+        return Optional.empty();
+      }
+
+      final Path target = output.toAbsolutePath().normalize();
+      final Path folder = target.getParent();
+      if (folder == null) {
+        throw new IOException("Can't save the YouTube video without a folder");
+      }
+      Files.createDirectories(folder);
+      try {
+        LOGGER.info("Downloading YouTube format {} into {}", format.itag(), target);
+        this.report(progress, Status.one("Downloading YouTube stream"), true);
+        loader.download(format, target, DownloadOptions.defaults()
+            .overwrite(overwrite)
+            .onProgress(update -> this.report(
+                progress, Status.one("Downloading  " + sizeText(update)), false)));
+        if (this.cancelled.get()) {
+          LOGGER.info("Cancelled YouTube download of {}", target);
+          return Optional.empty();
+        }
+
+        return Optional.of(target);
+      } catch (YoutubeException.DownloadException ex) {
+        if (this.cancelled.get() || causedByStop(ex)) {
+          LOGGER.info("Cancelled YouTube download of {}", target);
+          return Optional.empty();
+        }
+        final String message = ex.getMessage() == null
+            ? "Can't download the YouTube stream"
+            : ex.getMessage();
+        throw new IOException(message, ex);
+      }
+    }
+
+    private Optional<Path> joinInto(
+        final YoutubeDownloader loader,
+        final String ffmpeg,
+        final Path folder,
+        final Path output,
+        final boolean replaceExisting,
+        final String videoId,
+        final Format video,
+        final Format audio,
+        final Consumer<Status> progress) throws IOException {
       final Path picture = freePath(folder, partName(videoId, "video", video));
       final Path sound = freePath(folder, partName(videoId, "audio", audio));
-      final Path output = freePath(folder, movieName(title, video));
+      final Path merged = replaceExisting
+          ? freePath(folder, ".ravikoodi-" + videoId + "-joined.mkv")
+          : output;
       picture.toFile().deleteOnExit();
       sound.toFile().deleteOnExit();
+      if (replaceExisting) {
+        merged.toFile().deleteOnExit();
+      }
       final AtomicReference<Throwable> videoFailure = new AtomicReference<>();
       final AtomicReference<Throwable> audioFailure = new AtomicReference<>();
       try {
@@ -460,13 +608,16 @@ public final class YoutubeMux {
               : failed.getMessage(), failed);
         }
         this.report(progress, Status.one("Merging video and audio"), true);
-        final Optional<Path> merged = this.execute(
-            command(ffmpeg, picture, sound, output), output, progress);
-        if (this.cancelled.get()) {
+        final Optional<Path> joined = this.execute(
+            command(ffmpeg, picture, sound, merged), merged, progress);
+        if (this.cancelled.get() || joined.isEmpty()) {
           return Optional.empty();
         }
+        if (!replaceExisting) {
+          return joined;
+        }
 
-        return merged;
+        return Optional.of(replaceFile(merged, output));
       } catch (YoutubeException.DownloadException ex) {
         if (this.cancelled.get()) {
           LOGGER.info("Cancelled YouTube download of {}", videoId);
@@ -479,7 +630,9 @@ public final class YoutubeMux {
       } finally {
         Files.deleteIfExists(picture);
         Files.deleteIfExists(sound);
-        if (this.cancelled.get()) {
+        if (replaceExisting) {
+          Files.deleteIfExists(merged);
+        } else if (this.cancelled.get()) {
           Files.deleteIfExists(output);
         }
       }

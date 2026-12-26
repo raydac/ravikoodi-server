@@ -81,7 +81,6 @@ import javax.swing.ButtonGroup;
 import javax.swing.Icon;
 import javax.swing.ImageIcon;
 import javax.swing.JButton;
-import javax.swing.JEditorPane;
 import javax.swing.JFileChooser;
 import javax.swing.JFrame;
 import javax.swing.JMenu;
@@ -101,15 +100,14 @@ import javax.swing.SwingConstants;
 import javax.swing.SwingUtilities;
 import javax.swing.UIManager;
 import javax.swing.WindowConstants;
-import javax.swing.event.HyperlinkEvent;
 import javax.swing.event.TreeModelEvent;
 import javax.swing.event.TreeModelListener;
 import javax.swing.event.TreeSelectionEvent;
 import javax.swing.filechooser.FileFilter;
+import javax.swing.filechooser.FileNameExtensionFilter;
 import javax.swing.tree.DefaultTreeCellRenderer;
 import javax.swing.tree.TreeModel;
 import javax.swing.tree.TreePath;
-import org.apache.commons.lang3.StringEscapeUtils;
 import org.apache.commons.lang3.SystemUtils;
 import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
@@ -303,47 +301,6 @@ public final class MainFrame extends javax.swing.JFrame
       }
     }
     return result;
-  }
-
-  private static void appendYoutubeFormats(
-      final StringBuilder buffer,
-      final String title,
-      final List<Format> formats,
-      final boolean audioOnly) {
-    buffer.append("<h2>").append(escapeYoutubeHtml(title)).append("</h2><ul>");
-    for (final Format format : formats) {
-      buffer.append(youtubeFormatItem(format, audioOnly));
-    }
-    buffer.append("</ul>");
-  }
-
-  private static String youtubeFormatItem(final Format format, final boolean audioOnly) {
-    if (audioOnly) {
-      return "<li>%s %s %s samplerate: %d bitrate:%d <a href=\"%s\">url</a></li>".formatted(
-          escapeYoutubeHtml(youtubeFormatKind(format)),
-          escapeYoutubeHtml(format.mimeType()),
-          escapeYoutubeHtml(format.audioQuality().name()),
-          format.audioSampleRate(),
-          format.averageBitrate(),
-          escapeYoutubeHtml(format.url()));
-    }
-    return "<li>%s %s %s %s <a href=\"%s\">url</a></li>".formatted(
-        escapeYoutubeHtml(youtubeFormatKind(format)),
-        escapeYoutubeHtml(format.mimeType()),
-        escapeYoutubeHtml(format.qualityLabel()),
-        escapeYoutubeHtml(format.videoQuality().name()),
-        escapeYoutubeHtml(format.url()));
-  }
-
-  private static String youtubeFormatKind(final Format format) {
-    if (format.hasVideo() && format.hasAudio()) {
-      return "audio/video";
-    }
-    return format.hasVideo() ? "video" : "audio";
-  }
-
-  private static String escapeYoutubeHtml(final String value) {
-    return StringEscapeUtils.escapeHtml3(value == null ? "" : value);
   }
 
   @Override
@@ -1478,12 +1435,9 @@ public final class MainFrame extends javax.swing.JFrame
       return;
     }
 
-    final String title = videoInfo.details() == null
-        || isBlank(videoInfo.details().title())
-        ? youTubeVideoId
-        : videoInfo.details().title();
     YoutubeFormatDialog.choose(this, formats, preferredQuality, requiredFormat)
-        .ifPresent(choice -> this.openYoutubeChoice(youTubeVideoId, title, choice));
+        .ifPresent(choice -> this.openYoutubeChoice(
+            youTubeVideoId, this.youtubeTitle(videoInfo, youTubeVideoId), choice));
   }
 
   private void openYoutubeChoice(
@@ -1737,7 +1691,7 @@ public final class MainFrame extends javax.swing.JFrame
     }
   }
 
-  private void menuMiscDecodeYoutubeUrlActionPerformed(ActionEvent evt) {
+  private void menuMiscDecodeYoutubeUrlActionPerformed(final ActionEvent evt) {
     final String youtubeLinkUrl = JOptionPane.showInputDialog(this, "Enter Youtube URL", "");
     if (youtubeLinkUrl == null || youtubeLinkUrl.isBlank()) {
       return;
@@ -1745,7 +1699,6 @@ public final class MainFrame extends javax.swing.JFrame
 
     final String youTubeVideoId =
         YoutubeUtils.extractYoutubeVideoId(youtubeLinkUrl).orElse(null);
-
     if (youTubeVideoId == null) {
       JOptionPane.showMessageDialog(this, "Can't extract Youtube video ID", "Error",
           JOptionPane.ERROR_MESSAGE);
@@ -1755,19 +1708,15 @@ public final class MainFrame extends javax.swing.JFrame
     this.decodeYoutubeVideo(youTubeVideoId, true);
   }
 
-  private void decodeYoutubeVideo(@NonNull final String youTubeVideoId,
-                                  final boolean allowSignIn) {
-    try {
-      this.youTubeLinkExtractor.getYoutubeDownloader()
-          .videoInfoAsync(youTubeVideoId)
-          .whenComplete((videoInfo, error) ->
-              this.showDecodedYoutubeFormats(youTubeVideoId, videoInfo, error, allowSignIn));
-    } catch (RuntimeException error) {
-      this.showDecodedYoutubeFormats(youTubeVideoId, null, error, allowSignIn);
-    }
+  private void decodeYoutubeVideo(
+      @NonNull final String youTubeVideoId,
+      final boolean allowSignIn) {
+    this.youTubeLinkExtractor.findVideoInfoAsync(
+        youTubeVideoId,
+        (id, videoInfo, error) -> this.onDecodedYoutubeVideo(id, videoInfo, error, allowSignIn));
   }
 
-  private void showDecodedYoutubeFormats(
+  private void onDecodedYoutubeVideo(
       @NonNull final String youTubeVideoId,
       @Nullable final VideoInfo videoInfo,
       @Nullable final Throwable error,
@@ -1776,30 +1725,229 @@ public final class MainFrame extends javax.swing.JFrame
       final Throwable failure = error == null
           ? new IllegalStateException("Youtube returned no video info")
           : error;
-      LOGGER.error("Error during search video formats for youtube '{}'",
-          youTubeVideoId, failure);
       this.reportYoutubeFailure(youTubeVideoId, failure, allowSignIn,
           () -> this.decodeYoutubeVideo(youTubeVideoId, false));
       return;
     }
 
-    final StringBuilder buffer = new StringBuilder("<html><body>");
-    appendYoutubeFormats(buffer, "With sound", videoInfo.formats().muxed(), false);
-    appendYoutubeFormats(buffer, "No sound", videoInfo.formats().videoOnly(), false);
-    appendYoutubeFormats(buffer, "Only sound", videoInfo.formats().audioOnly(), true);
-    buffer.append("</body></html>");
+    SwingUtilities.invokeLater(() -> this.chooseDecodedYoutubeFormat(youTubeVideoId, videoInfo));
+  }
 
-    SwingUtilities.invokeLater(() -> {
-      final JEditorPane editor = new JEditorPane("text/html", buffer.toString());
-      editor.addHyperlinkListener(e -> {
-        if (e.getEventType() == HyperlinkEvent.EventType.ACTIVATED) {
-          Utils.showURLExternal(e.getURL());
-        }
-      });
-      editor.setEditable(false);
-      JOptionPane.showMessageDialog(MainFrame.this, new JScrollPane(editor),
-          "Found Youtube links", JOptionPane.PLAIN_MESSAGE);
+  private void chooseDecodedYoutubeFormat(
+      @NonNull final String youTubeVideoId,
+      @NonNull final VideoInfo videoInfo) {
+    final List<Format> formats = videoInfo.formats() == null
+        ? List.of()
+        : videoInfo.formats().list();
+    final YtVideoType requiredFormat = this.preferences.getYoutubeRequiredFormat();
+    if (!YoutubeFormatDialog.availableToSave(formats, requiredFormat)) {
+      JOptionPane.showMessageDialog(this,
+          "Can't find a video or audio format for '" + youTubeVideoId + "'",
+          "YouTube", JOptionPane.ERROR_MESSAGE);
+      return;
+    }
+
+    YoutubeFormatDialog.chooseToSave(
+            this, formats, this.preferences.getYoutubePreferredQuality(), requiredFormat)
+        .ifPresent(choice -> this.saveDecodedYoutubeChoice(
+            youTubeVideoId, this.youtubeTitle(videoInfo, youTubeVideoId), choice));
+  }
+
+  private String youtubeTitle(
+      @NonNull final VideoInfo videoInfo,
+      @NonNull final String youTubeVideoId) {
+    return videoInfo.details() == null || isBlank(videoInfo.details().title())
+        ? youTubeVideoId
+        : videoInfo.details().title();
+  }
+
+  private void saveDecodedYoutubeChoice(
+      @NonNull final String youTubeVideoId,
+      @NonNull final String title,
+      @NonNull final Choice choice) {
+    if (choice.joined()) {
+      final Optional<String> ffmpeg = YoutubeMux.unavailable(this.preferences.getFfmpegPath());
+      if (ffmpeg.isPresent()) {
+        JOptionPane.showMessageDialog(
+            this, ffmpeg.get(), "YouTube", JOptionPane.WARNING_MESSAGE);
+        return;
+      }
+    }
+
+    this.chooseYoutubeSaveFile(title, choice).ifPresent(target ->
+        this.downloadDecodedYoutube(youTubeVideoId, title, choice, target));
+  }
+
+  private Optional<Path> chooseYoutubeSaveFile(
+      @NonNull final String title,
+      @NonNull final Choice choice) {
+    final boolean joined = choice.joined();
+    final String extension = joined ? "mkv" : YoutubeMux.extensionOf(choice.media());
+    final File folder = this.youtubeSaveFolder();
+    final JFileChooser chooser = new JFileChooser(folder);
+    chooser.setDialogTitle(choice.audioOnly() ? "Save YouTube audio" : "Save YouTube video");
+    chooser.setMultiSelectionEnabled(false);
+    chooser.setFileSelectionMode(JFileChooser.FILES_ONLY);
+    chooser.setAcceptAllFileFilterUsed(false);
+    chooser.setFileFilter(new FileNameExtensionFilter(
+        extension.toUpperCase(Locale.ROOT) + " (*." + extension + ")", extension));
+    final String suggested = YoutubeMux.savedFileName(title, choice.media(), joined);
+    chooser.setSelectedFile(folder == null ? new File(suggested) : new File(folder, suggested));
+    if (chooser.showSaveDialog(this) != JFileChooser.APPROVE_OPTION) {
+      return Optional.empty();
+    }
+
+    final File selected = chooser.getSelectedFile();
+    if (selected == null) {
+      return Optional.empty();
+    }
+    final Path target = YoutubeMux.withExtension(selected.toPath(), extension);
+    if (Files.isDirectory(target)) {
+      JOptionPane.showMessageDialog(this, "Choose a file name, not a folder.",
+          "YouTube", JOptionPane.WARNING_MESSAGE);
+      return Optional.empty();
+    }
+    if (Files.exists(target) && JOptionPane.showConfirmDialog(this,
+        "Replace the existing file '" + target.getFileName() + "'?",
+        chooser.getDialogTitle(), JOptionPane.YES_NO_OPTION) != JOptionPane.YES_OPTION) {
+      return Optional.empty();
+    }
+    final Path parent = target.getParent();
+    this.lastSelectedFileFolder = parent == null ? selected.getParentFile() : parent.toFile();
+
+    return Optional.of(target);
+  }
+
+  private File youtubeSaveFolder() {
+    if (this.lastSelectedFileFolder != null && this.lastSelectedFileFolder.isDirectory()) {
+      return this.lastSelectedFileFolder;
+    }
+    if (this.currentRootFolder != null && Files.isDirectory(this.currentRootFolder)) {
+      return this.currentRootFolder.toFile();
+    }
+    final String root = this.preferences.getFileRoot();
+    if (!isBlank(root) && Files.isDirectory(Path.of(root))) {
+      return Path.of(root).toFile();
+    }
+
+    return null;
+  }
+
+  private void downloadDecodedYoutube(
+      @NonNull final String youTubeVideoId,
+      @NonNull final String title,
+      @NonNull final Choice choice,
+      @NonNull final Path target) {
+    OpeningFileInfoPanel infoPanel = this.openingFileInfoPanel.get();
+    if (infoPanel == null) {
+      infoPanel = new OpeningFileInfoPanel();
+      this.openingFileInfoPanel.set(infoPanel);
+      this.setGlassPane(infoPanel);
+    }
+    final OpeningFileInfoPanel panel = infoPanel;
+    final YoutubeMux.Join join = new YoutubeMux.Join();
+    final YoutubeDownloader loader = this.youTubeLinkExtractor.getYoutubeDownloader();
+    panel.setTextInfo(choice.audioOnly() ? "Preparing YouTube audio" : "Preparing YouTube video");
+    panel.offerCancel(() -> {
+      join.cancel();
+      panel.setProgress(
+          choice.audioOnly() ? "Cancelling YouTube audio" : "Cancelling YouTube video", -1);
     });
+    panel.setVisible(true);
+
+    final Thread worker = new Thread(() -> {
+      final AtomicReference<Throwable> error = new AtomicReference<>();
+      Optional<Path> saved = Optional.empty();
+      try {
+        saved = this.saveDecodedYoutubeFile(
+            join, loader, youTubeVideoId, title, choice, target, panel);
+      } catch (Throwable ex) {
+        error.set(ex);
+        LOGGER.error("Can't save youtube stream '{}'", youTubeVideoId, ex);
+      }
+      this.hideOpeningPanel();
+      if (error.get() != null) {
+        SwingUtilities.invokeLater(() -> JOptionPane.showMessageDialog(MainFrame.this,
+            "Can't save the YouTube stream: " +
+                Utils.cutStrLength(error.get().getMessage(), 120),
+            "YouTube", JOptionPane.ERROR_MESSAGE));
+        return;
+      }
+      if (saved.isEmpty()) {
+        return;
+      }
+      final Path savedFile = saved.get();
+      this.refreshFolderIfSaved(savedFile);
+      SwingUtilities.invokeLater(() -> JOptionPane.showMessageDialog(MainFrame.this,
+          "Saved to:\n" + savedFile.toAbsolutePath(),
+          "YouTube", JOptionPane.INFORMATION_MESSAGE));
+    }, "youtube-save");
+    worker.setDaemon(true);
+    worker.start();
+  }
+
+  private Optional<Path> saveDecodedYoutubeFile(
+      final YoutubeMux.Join join,
+      @NonNull final YoutubeDownloader loader,
+      @NonNull final String youTubeVideoId,
+      @NonNull final String title,
+      @NonNull final Choice choice,
+      @NonNull final Path target,
+      @NonNull final OpeningFileInfoPanel panel) throws IOException {
+    requireNonNull(join, "join");
+    if (!choice.joined()) {
+      return join.saveFile(
+          loader,
+          choice.media(),
+          target,
+          true,
+          status -> SwingUtilities.invokeLater(
+              () -> panel.setProgress(status.title(), status.video().percent())));
+    }
+
+    return join.saveJoined(
+        loader,
+        this.preferences.getFfmpegPath(),
+        target,
+        youTubeVideoId,
+        title,
+        choice.video(),
+        choice.audio().orElseThrow(),
+        status -> SwingUtilities.invokeLater(() -> panel.setTracks(
+            status.title(),
+            status.video().text(),
+            status.video().percent(),
+            status.audio() == null ? null : status.audio().text(),
+            status.audio() == null ? -1 : status.audio().percent())));
+  }
+
+  private void hideOpeningPanel() {
+    final OpeningFileInfoPanel panel = this.openingFileInfoPanel.get();
+    if (panel == null) {
+      return;
+    }
+    if (SwingUtilities.isEventDispatchThread()) {
+      panel.setVisible(false);
+      return;
+    }
+    try {
+      SwingUtilities.invokeAndWait(() -> panel.setVisible(false));
+    } catch (InterruptedException ex) {
+      Thread.currentThread().interrupt();
+    } catch (java.lang.reflect.InvocationTargetException ex) {
+      LOGGER.error("Can't hide the opening panel", ex);
+    }
+  }
+
+  private void refreshFolderIfSaved(@NonNull final Path saved) {
+    if (this.currentRootFolder == null) {
+      return;
+    }
+    final Path folder = saved.toAbsolutePath().normalize().getParent();
+    if (folder == null || !folder.equals(this.currentRootFolder.toAbsolutePath().normalize())) {
+      return;
+    }
+    SwingUtilities.invokeLater(() -> this.setFileRoot(this.currentRootFolder.toString()));
   }
 
   public void startPlaying(@NonNull final ContentFile contentFile, @Nullable final byte[] data) {

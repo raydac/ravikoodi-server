@@ -28,6 +28,7 @@ import java.util.function.Function;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 public final class YoutubeVariants {
 
@@ -52,13 +53,8 @@ public final class YoutubeVariants {
   }
 
   static List<Choice> separate(final List<Format> formats, final YtVideoType required) {
-    final List<Format> pictures = unique(videos(formats, required).stream()
-        .filter(format -> audioCodec(format).isEmpty())
-        .toList(), YoutubeVariants::pictureKey);
-    final List<Format> tracks = unique(playable(formats).stream()
-        .filter(format -> format.hasAudio() && !format.hasVideo())
-        .filter(format -> audioCodec(format).isPresent())
-        .toList(), YoutubeVariants::soundtrackLabel);
+    final List<Format> pictures = pictureFormats(formats, required);
+    final List<Format> tracks = soundFormats(formats);
     if (pictures.isEmpty() || tracks.isEmpty()) {
       return List.of();
     }
@@ -67,6 +63,44 @@ public final class YoutubeVariants {
         .flatMap(video -> tracks.stream().map(audio -> joined(video, audio)))
         .sorted(DISPLAY_ORDER)
         .toList();
+  }
+
+  static List<Choice> pictureOnly(final List<Format> formats, final YtVideoType required) {
+    return pictureFormats(formats, required).stream()
+        .map(YoutubeVariants::included)
+        .sorted(DISPLAY_ORDER)
+        .toList();
+  }
+
+  static List<Choice> soundOnly(final List<Format> formats) {
+    return soundFormats(formats).stream()
+        .map(YoutubeVariants::audioOnly)
+        .sorted(Comparator.comparingInt((Choice choice) -> bitrate(choice.media())).reversed()
+            .thenComparing(Choice::toString))
+        .toList();
+  }
+
+  static List<Choice> savable(final List<Format> formats, final YtVideoType required) {
+    return Stream.of(
+            withSound(formats, required),
+            pictureOnly(formats, required),
+            soundOnly(formats))
+        .flatMap(List::stream)
+        .toList();
+  }
+
+  private static List<Format> pictureFormats(
+      final List<Format> formats,
+      final YtVideoType required) {
+    return unique(videos(formats, required).stream()
+        .filter(format -> audioCodec(format).isEmpty())
+        .toList(), YoutubeVariants::pictureKey);
+  }
+
+  private static List<Format> soundFormats(final List<Format> formats) {
+    return unique(playable(formats).stream()
+        .filter(format -> format.hasAudio() && !format.hasVideo())
+        .toList(), YoutubeVariants::soundtrackKey);
   }
 
   static Optional<Choice> preferred(
@@ -122,6 +156,14 @@ public final class YoutubeVariants {
     return new Choice(pictureLine(video), soundtrackLabel(audio), video, audio);
   }
 
+  private static Choice audioOnly(final Format audio) {
+    return new Choice("Audio only", soundtrackLabel(audio), null, audio);
+  }
+
+  private static String soundtrackKey(final Format format) {
+    return soundtrackLabel(format) + '|' + YtVideoType.find(format.mimeType()).name();
+  }
+
   private static String pictureLine(final Format video) {
     return pictureLabel(video, videoFamily(video), YtVideoType.find(video.mimeType()));
   }
@@ -165,11 +207,13 @@ public final class YoutubeVariants {
   private static Comparator<Choice> preference(final YtVideoType container) {
     return Comparator
         .comparingInt((Choice choice) -> choice.container() == container ? 0 : 1)
-        .thenComparingInt(choice -> videoRank(videoFamily(choice.video())))
+        .thenComparingInt(choice -> choice.video() == null
+            ? 99
+            : videoRank(videoFamily(choice.video())))
         .thenComparing(Choice::hdr)
         .thenComparingInt(choice -> choice.frameRate() > 30 ? 1 : 0)
         .thenComparingInt(choice -> audioRank(choice.soundtrackCodec()))
-        .thenComparing(Comparator.comparingInt((Choice choice) -> bitrate(choice.video()))
+        .thenComparing(Comparator.comparingInt((Choice choice) -> bitrate(choice.media()))
             .reversed());
   }
 
@@ -444,6 +488,18 @@ public final class YoutubeVariants {
       return Optional.ofNullable(this.audio);
     }
 
+    public Format media() {
+      return this.video == null ? this.audio : this.video;
+    }
+
+    public boolean joined() {
+      return this.video != null && this.audio != null;
+    }
+
+    public boolean audioOnly() {
+      return this.video == null;
+    }
+
     public String pictureLine() {
       return this.picture;
     }
@@ -453,19 +509,20 @@ public final class YoutubeVariants {
     }
 
     private YtQuality quality() {
-      return YtQuality.find(qualityText(this.video));
+      return this.video == null ? YtQuality.UNKNOWN : YtQuality.find(qualityText(this.video));
     }
 
     private int frameRate() {
-      return YoutubeVariants.frameRate(this.video);
+      return this.video == null ? 0 : YoutubeVariants.frameRate(this.video);
     }
 
     private YtVideoType container() {
-      return YtVideoType.find(this.video.mimeType());
+      return YtVideoType.find(this.media().mimeType());
     }
 
     private boolean hdr() {
-      return qualityText(this.video).toLowerCase(Locale.ROOT).contains("hdr");
+      return this.video != null
+          && qualityText(this.video).toLowerCase(Locale.ROOT).contains("hdr");
     }
 
     private String soundtrackCodec() {
@@ -474,6 +531,10 @@ public final class YoutubeVariants {
 
     @Override
     public String toString() {
+      if (this.video == null) {
+        return this.picture + " · " + this.soundtrack;
+      }
+
       return this.audio == null
           ? this.picture + " · " + this.soundtrack
           : this.picture + " + " + this.soundtrack;

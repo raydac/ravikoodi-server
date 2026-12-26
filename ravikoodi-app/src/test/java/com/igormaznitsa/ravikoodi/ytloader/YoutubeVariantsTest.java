@@ -136,4 +136,22 @@ public class YoutubeVariantsTest {
     assertEquals(140, high.audio().orElseThrow().itag());
     assertTrue(high.toString().contains("+"));
   }
+
+  @Test
+  public void saveListIncludesSilentVideoAndStandaloneAudio() {
+    final List<Format> formats = List.of(
+        video(18, "video/mp4; codecs=\"avc1.42001E, mp4a.40.2\"", "360p", 360, 2, 128000),
+        video(136, "video/mp4; codecs=\"avc1.4d401f\"", "720p", 720, 0, 2000000),
+        audio(140, "audio/mp4; codecs=\"mp4a.40.2\"", 2, 128000)
+    );
+    final List<Choice> savable = YoutubeVariants.savable(formats, YtVideoType.MP4);
+
+    assertEquals(3, savable.size());
+    assertEquals(18, savable.get(0).video().itag());
+    assertEquals(136, savable.get(1).video().itag());
+    assertTrue(savable.get(1).toString().contains("No soundtrack"));
+    assertTrue(savable.get(2).audioOnly());
+    assertEquals(140, savable.get(2).media().itag());
+    assertTrue(savable.get(2).toString().contains("Audio only"));
+  }
 }

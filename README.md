@@ -88,6 +88,8 @@ Enable __Allow remote control via HTTP__, select address, port and access creden
 There are several ways to open Youtube links.
 1. Just drag and drop a youtube link from browser to the application window.
 2. Open link through menu __File->Open Youtube__
+3. Save a stream through menu __Misc->Decode Youtube URL__: choose a video with sound, a silent video, a joined pair, or
+   an audio track, then pick where to save the file.
 
 By default the aplication uses KODI Youtube plugin to open links but since 1.1.11 provided way to open Youtube links as direct URLs. The way can not be recognized as very stable because Youtube can change its API. To activate it, you should select it in __Options__ dialog.   
 ![Youtube options](assets/youtube_options.png)
